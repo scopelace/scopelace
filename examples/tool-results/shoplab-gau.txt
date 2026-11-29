@@ -1,0 +1,5 @@
+https://shop.shoplab.test/
+https://shop.shoplab.test/products?id=1&ref=mail
+https://shop.shoplab.test/products?id=2&utm=x
+https://api.shoplab.test/api/v1/legacy/export?format=csv
+https://admin.shoplab.test/login

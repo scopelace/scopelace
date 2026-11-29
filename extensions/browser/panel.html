@@ -1,0 +1,59 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ScopeLace</title>
+<style>
+  :root { color-scheme: dark; --bg:#080a0e; --panel:#10141a; --line:rgba(255,255,255,.12); --ink:#f1f3f5; --dim:#9aa3ad; --accent:#1fffa9; --bad:#e0483d; --warn:#f2c14e; }
+  @media (prefers-color-scheme: light) { :root { color-scheme: light; --bg:#eef0f3; --panel:#fff; --line:rgba(15,23,42,.14); --ink:#0f141b; --dim:#566170; --accent:#037d50; --bad:#c4322a; --warn:#866100; } }
+  body { margin:0; padding:14px 16px; background:var(--bg); color:var(--ink); font:13px/1.45 system-ui, sans-serif; }
+  h1 { font-size:14px; margin:0 0 2px; display:flex; align-items:center; gap:8px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--dim); }
+  .dot.on { background:var(--accent); box-shadow:0 0 8px var(--accent); }
+  p.note { color:var(--dim); margin:0 0 12px; max-width:60em; }
+  .grid { display:grid; grid-template-columns: 9em 1fr; gap:6px 10px; align-items:center; max-width:52em; }
+  label, .lbl { color:var(--dim); }
+  .checks { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; }
+  .checks input { margin:0 4px 0 0; vertical-align:-2px; }
+  input, textarea { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:5px 8px; font:12px ui-monospace, monospace; }
+  textarea { height:3.2em; resize:vertical; }
+  .row { display:flex; gap:8px; margin:12px 0; flex-wrap:wrap; align-items:center; }
+  button { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:5px 12px; cursor:pointer; }
+  button.primary { background:var(--accent); color:#09140e; border-color:var(--accent); font-weight:600; }
+  button:disabled { opacity:.5; cursor:default; }
+  .stats { display:flex; gap:18px; font:12px ui-monospace, monospace; color:var(--dim); flex-wrap:wrap; }
+  .stats b { color:var(--ink); font-weight:600; }
+  #msg { font-size:12px; }
+  #msg.bad { color:var(--bad); } #msg.ok { color:var(--accent); } #msg.warn { color:var(--warn); }
+  ol { margin:8px 0 0; padding-left:18px; color:var(--dim); font:11.5px ui-monospace, monospace; max-height:14em; overflow:auto; }
+</style>
+</head>
+<body>
+  <h1><span id="state" class="dot"></span>ScopeLace Recorder</h1>
+  <p class="note">Sends the requests this tab makes to <b>hosts you list</b> (or <b>Load program scope</b> to use the program's) to ScopeLace on this computer (scope check and redaction happen there). Nothing is sent anywhere else, and nothing is sent to the sites you visit. Keep this DevTools panel open while you browse.</p>
+  <div class="grid">
+    <label for="server">ScopeLace</label><input id="server" value="http://127.0.0.1:8765">
+    <label for="token">Key</label><input id="token" type="password" placeholder="sli_… (ScopeLace → Import → Browser extension)">
+    <label for="include">Send hosts</label><textarea id="include" placeholder="shop.example.com, *.example.com, 127.0.0.1:4200"></textarea>
+    <label for="exclude">Never send</label><textarea id="exclude" placeholder="accounts.example.com, example.com/payments/"></textarea>
+    <span class="lbl">Skip noise</span>
+    <span class="checks">
+      <label><input type="checkbox" id="skip-static" checked> images, fonts, CSS, media</label>
+      <label><input type="checkbox" id="skip-telemetry" checked> analytics and beacons</label>
+      <label><input type="checkbox" id="skip-preflight"> CORS preflights</label>
+    </span>
+  </div>
+  <div class="row">
+    <button id="load-scope" title="Fill the hosts and filters from the program this key belongs to">Load program scope</button>
+    <button id="test">Test connection</button>
+    <button id="toggle" class="primary">Start recording</button>
+    <span id="msg"></span>
+  </div>
+  <div class="stats">
+    <span>seen <b id="seen">0</b></span><span>in scope <b id="matched">0</b></span><span>noise skipped <b id="noise">0</b></span><span>sent <b id="sent">0</b></span>
+    <span>kept by ScopeLace <b id="kept">0</b></span><span>refused <b id="refused">0</b></span><span>waiting <b id="waiting">0</b></span>
+  </div>
+  <ol id="log"></ol>
+  <script type="module" src="panel.js"></script>
+</body>
+</html>

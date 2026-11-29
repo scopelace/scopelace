@@ -1,0 +1,44 @@
+[
+ {
+  "check_type": "terraform",
+  "results": {
+   "passed_checks": [],
+   "failed_checks": [
+    {
+     "check_id": "LAB_DB_001",
+     "check_name": "Database is open to the internet",
+     "file_path": "/infra/shoplab/main.tf",
+     "file_line_range": [
+      18,
+      25
+     ],
+     "resource": "aws_db_instance.shop",
+     "severity": null,
+     "guideline": "https://docs.example/checkov/LAB_DB_001"
+    },
+    {
+     "check_id": "LAB_NET_002",
+     "check_name": "Remote login is open to the whole internet",
+     "file_path": "/infra/shoplab/main.tf",
+     "file_line_range": [
+      8,
+      16
+     ],
+     "resource": "aws_security_group.web",
+     "severity": null
+    }
+   ],
+   "skipped_checks": [],
+   "parsing_errors": []
+  },
+  "summary": {
+   "passed": 10,
+   "failed": 2,
+   "skipped": 0,
+   "parsing_errors": 0,
+   "resource_count": 3,
+   "checkov_version": "3.4.11"
+  },
+  "url": "Add an api key '--bc-api-key <api-key>' to see more detailed insights via https://docs.example/checkov"
+ }
+]

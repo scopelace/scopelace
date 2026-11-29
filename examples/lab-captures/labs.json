@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "description": "Pre-recorded lab sessions: each lab's users browsing normally, captured with a real browser by scripts/make-lab-captures.mjs. Session tokens are rewritten to FAKE\u2026EXAMPLE values (consistently, so fingerprints still match).",
+  "labs": [
+    {
+      "id": "shoplab",
+      "title": "ShopLab",
+      "theme": "Online shop: IDOR, mass assignment, business logic",
+      "port": 4100,
+      "scope": "examples/scopes/shoplab-live.scope.json",
+      "answerKey": "labs/shoplab/answer-key.json",
+      "users": [
+        {
+          "label": "Alice",
+          "role": "customer",
+          "file": "shoplab/shoplab-alice.har"
+        },
+        {
+          "label": "Bob",
+          "role": "customer",
+          "file": "shoplab/shoplab-bob.har"
+        }
+      ]
+    },
+    {
+      "id": "teamboard",
+      "title": "TeamBoard",
+      "theme": "Task board shared by two companies: access control",
+      "port": 4200,
+      "scope": "examples/scopes/teamboard-live.scope.json",
+      "answerKey": "labs/teamboard/answer-key.json",
+      "users": [
+        {
+          "label": "Alice",
+          "role": "owner at Acme",
+          "file": "teamboard/teamboard-alice.har"
+        },
+        {
+          "label": "Bob",
+          "role": "member at Acme",
+          "file": "teamboard/teamboard-bob.har"
+        },
+        {
+          "label": "Dave",
+          "role": "viewer at Acme",
+          "file": "teamboard/teamboard-dave.har"
+        },
+        {
+          "label": "Carol",
+          "role": "owner at Globex",
+          "file": "teamboard/teamboard-carol.har"
+        }
+      ]
+    },
+    {
+      "id": "graphlab",
+      "title": "GraphLab",
+      "theme": "GraphQL publishing platform: introspection, IDOR, field-level authorization",
+      "port": 4300,
+      "scope": "examples/scopes/graphlab-live.scope.json",
+      "answerKey": "labs/graphlab/answer-key.json",
+      "users": [
+        {
+          "label": "Alice",
+          "role": "author",
+          "file": "graphlab/graphlab-alice.har"
+        },
+        {
+          "label": "Bob",
+          "role": "author",
+          "file": "graphlab/graphlab-bob.har"
+        }
+      ],
+      "extra": [
+        "graphlab/graphlab-schema.json"
+      ]
+    },
+    {
+      "id": "walletlab",
+      "title": "WalletLab",
+      "theme": "E-wallet: business logic (signs, races, rounding, trust)",
+      "port": 4400,
+      "scope": "examples/scopes/walletlab-live.scope.json",
+      "answerKey": "labs/walletlab/answer-key.json",
+      "users": [
+        {
+          "label": "Alice",
+          "role": "customer",
+          "file": "walletlab/walletlab-alice.har"
+        },
+        {
+          "label": "Bob",
+          "role": "customer",
+          "file": "walletlab/walletlab-bob.har"
+        }
+      ]
+    },
+    {
+      "id": "filehub",
+      "title": "FileHub",
+      "theme": "File sharing: path traversal, content types, share and signed links, quotas",
+      "port": 4500,
+      "scope": "examples/scopes/filehub-live.scope.json",
+      "answerKey": "labs/filehub/answer-key.json",
+      "users": [
+        {
+          "label": "Alice",
+          "role": "user",
+          "file": "filehub/filehub-alice.har"
+        },
+        {
+          "label": "Bob",
+          "role": "user",
+          "file": "filehub/filehub-bob.har"
+        }
+      ]
+    }
+  ]
+}

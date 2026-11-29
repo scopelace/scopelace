@@ -1,0 +1,17 @@
+openapi: 3.0.3
+info:
+  title: ShopLab API (synthetic example)
+  version: "1.0"
+servers:
+  - url: https://api.shoplab.test
+paths:
+  /api/login:
+    post: { summary: Log in }
+  /api/products:
+    get: { summary: List products }
+  /api/orders/{orderId}:
+    get: { summary: Read one of your orders }
+  /api/cart/coupon:
+    post: { summary: Apply a coupon }
+  /api/orders/{orderId}/refund:
+    post: { summary: Request a refund }

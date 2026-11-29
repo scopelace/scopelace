@@ -1,0 +1,292 @@
+{
+  "data": {
+    "__schema": {
+      "queryType": {
+        "name": "Query"
+      },
+      "mutationType": {
+        "name": "Mutation"
+      },
+      "subscriptionType": null,
+      "types": [
+        {
+          "kind": "OBJECT",
+          "name": "Query",
+          "fields": [
+            {
+              "name": "me",
+              "args": [],
+              "isDeprecated": false
+            },
+            {
+              "name": "user",
+              "args": [
+                {
+                  "name": "id"
+                }
+              ],
+              "isDeprecated": false
+            },
+            {
+              "name": "post",
+              "args": [
+                {
+                  "name": "id"
+                }
+              ],
+              "isDeprecated": false
+            },
+            {
+              "name": "posts",
+              "args": [],
+              "isDeprecated": false
+            },
+            {
+              "name": "invoice",
+              "args": [
+                {
+                  "name": "id"
+                }
+              ],
+              "isDeprecated": false
+            },
+            {
+              "name": "myInvoices",
+              "args": [],
+              "isDeprecated": false
+            },
+            {
+              "name": "search",
+              "args": [
+                {
+                  "name": "term"
+                }
+              ],
+              "isDeprecated": false
+            }
+          ]
+        },
+        {
+          "kind": "OBJECT",
+          "name": "Mutation",
+          "fields": [
+            {
+              "name": "login",
+              "args": [
+                {
+                  "name": "email"
+                },
+                {
+                  "name": "password"
+                }
+              ],
+              "isDeprecated": false
+            },
+            {
+              "name": "createPost",
+              "args": [
+                {
+                  "name": "title"
+                },
+                {
+                  "name": "body"
+                }
+              ],
+              "isDeprecated": false
+            },
+            {
+              "name": "updatePost",
+              "args": [
+                {
+                  "name": "id"
+                },
+                {
+                  "name": "title"
+                },
+                {
+                  "name": "status"
+                }
+              ],
+              "isDeprecated": false
+            },
+            {
+              "name": "deletePost",
+              "args": [
+                {
+                  "name": "id"
+                }
+              ],
+              "isDeprecated": false
+            },
+            {
+              "name": "setUserRole",
+              "args": [
+                {
+                  "name": "userId"
+                },
+                {
+                  "name": "role"
+                }
+              ],
+              "isDeprecated": false
+            }
+          ]
+        },
+        {
+          "kind": "OBJECT",
+          "name": "User",
+          "fields": [
+            {
+              "name": "id",
+              "args": [],
+              "isDeprecated": false
+            },
+            {
+              "name": "name",
+              "args": [],
+              "isDeprecated": false
+            },
+            {
+              "name": "email",
+              "args": [],
+              "isDeprecated": false
+            },
+            {
+              "name": "role",
+              "args": [],
+              "isDeprecated": false
+            },
+            {
+              "name": "apiToken",
+              "args": [],
+              "isDeprecated": false
+            },
+            {
+              "name": "posts",
+              "args": [],
+              "isDeprecated": false
+            }
+          ]
+        },
+        {
+          "kind": "OBJECT",
+          "name": "Post",
+          "fields": [
+            {
+              "name": "id",
+              "args": [],
+              "isDeprecated": false
+            },
+            {
+              "name": "title",
+              "args": [],
+              "isDeprecated": false
+            },
+            {
+              "name": "body",
+              "args": [],
+              "isDeprecated": false
+            },
+            {
+              "name": "status",
+              "args": [],
+              "isDeprecated": false
+            },
+            {
+              "name": "author",
+              "args": [],
+              "isDeprecated": false
+            }
+          ]
+        },
+        {
+          "kind": "OBJECT",
+          "name": "Invoice",
+          "fields": [
+            {
+              "name": "id",
+              "args": [],
+              "isDeprecated": false
+            },
+            {
+              "name": "amount",
+              "args": [],
+              "isDeprecated": false
+            },
+            {
+              "name": "currency",
+              "args": [],
+              "isDeprecated": false
+            },
+            {
+              "name": "status",
+              "args": [],
+              "isDeprecated": false
+            },
+            {
+              "name": "billingAddress",
+              "args": [],
+              "isDeprecated": false
+            },
+            {
+              "name": "owner",
+              "args": [],
+              "isDeprecated": false
+            }
+          ]
+        },
+        {
+          "kind": "OBJECT",
+          "name": "AuthPayload",
+          "fields": [
+            {
+              "name": "token",
+              "args": [],
+              "isDeprecated": false
+            },
+            {
+              "name": "user",
+              "args": [],
+              "isDeprecated": false
+            }
+          ]
+        },
+        {
+          "kind": "ENUM",
+          "name": "Role",
+          "fields": null
+        },
+        {
+          "kind": "ENUM",
+          "name": "PostStatus",
+          "fields": null
+        },
+        {
+          "kind": "SCALAR",
+          "name": "ID",
+          "fields": null
+        },
+        {
+          "kind": "SCALAR",
+          "name": "String",
+          "fields": null
+        },
+        {
+          "kind": "SCALAR",
+          "name": "Float",
+          "fields": null
+        },
+        {
+          "kind": "SCALAR",
+          "name": "Boolean",
+          "fields": null
+        },
+        {
+          "kind": "SCALAR",
+          "name": "Int",
+          "fields": null
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,44 @@
+name: Setup report
+description: Tell us how the setup went on your system (Help → Setup check → Copy setup report)
+labels: [setup-report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Reports from many systems keep the install guide right.
+        In ScopeLace: **Help → Setup check**, tick what you tried, then **Copy setup report** and paste it below.
+        The report holds no addresses, hosts, tokens or program names, but read it before you post.
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Ubuntu or Debian
+        - Fedora, Arch or another Linux
+        - Windows 11 (with or without WSL)
+        - Windows 10
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Setup report
+      description: Paste what Copy setup report gave you.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything that was hard or unclear
+      description: A step you had to guess, a command that did not work as written, a tool whose file was not read.
+  - type: checkboxes
+    id: safe
+    attributes:
+      label: Before you post
+      options:
+        - label: The report has no tokens, passwords, real target hosts or private data.
+          required: true

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "graphlab-live",
+  "name": "GraphLab live (127.0.0.1:4300)",
+  "authorization": {
+    "source": "Own lab: GraphLab is a deliberately vulnerable demo app running on this machine",
+    "confirmedBy": "project-owner",
+    "confirmedAt": "2026-11-20",
+    "allowsActiveTesting": true
+  },
+  "rules": [
+    { "kind": "include", "host": "127.0.0.1", "schemes": ["http"], "ports": [4300] },
+    { "kind": "exclude", "host": "127.0.0.1", "paths": ["/api/__lab/"], "note": "Lab controls are not part of the target" }
+  ],
+  "killSwitch": false
+}

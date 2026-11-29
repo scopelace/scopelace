@@ -1,0 +1,4 @@
+{"type": "configuration", "target_url": "https://api.shoplab.test/api/", "headers": {"Authorization": "Bearer FAKE-EXAMPLE-FEROX-TOKEN"}}
+{"type": "response", "url": "https://api.shoplab.test/api/orders", "original_url": "https://api.shoplab.test/api/", "path": "/api/orders", "wildcard": false, "status": 401, "method": "GET", "content_length": 21, "line_count": 1, "word_count": 2, "headers": {"content-type": "application/json"}, "extension": ""}
+{"type": "response", "url": "https://api.shoplab.test/api/coupons", "original_url": "https://api.shoplab.test/api/", "path": "/api/coupons", "wildcard": false, "status": 200, "method": "GET", "content_length": 40, "line_count": 1, "word_count": 3, "headers": {"content-type": "application/json"}, "extension": ""}
+{"type": "statistics", "requests": 200, "errors": 0}

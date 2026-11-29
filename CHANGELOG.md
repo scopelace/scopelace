@@ -1,0 +1,60 @@
+# Changelog
+
+## 1.0.0 — unreleased
+
+The first public release of ScopeLace: a free, open-source workbench for
+security and QA testing of APIs and web applications. It runs on your own
+computer.
+
+### What you can do
+- **Bring in what your tools already write.** Live sync from Caido, Burp and
+  ZAP; HAR, OpenAPI, Postman and curl; result files from more than 40 security,
+  cloud and QA tools (including Checkov, KICS, tfsec, Trivy, Prowler and
+  ScoutSuite); a browser extension; a drop folder that reads new files by
+  itself, waits for a file a tool is still writing, and lists files it cannot
+  read with the reason. **Capture → Tool readers** lists every tool with the
+  command to run and the file to drop in, and builds a reader for a tool it
+  does not know.
+- **Keep only what is in scope.** One scope check for every source, with
+  exclusions first, an authorisation expiry, a kill switch and a rate limit.
+- **See the whole API.** Hosts, endpoints grouped by resource, how tokens and
+  IDs travel between endpoints (resizable, with a full-screen view), the
+  Access Matrix for several test users, and what is new since the last import.
+- **Know what to test next.** A test queue with the reason for each item, a
+  coverage checklist, about 150 watch rules in packs (OWASP web and API, known
+  CVEs, stacks, cloud, containers and Kubernetes).
+- **Write findings with proof.** Side-by-side proof views, retest against the
+  captured proof, assignment to a teammate, who tested, and review of a finding
+  before it goes out. Reports in Markdown, HTML and PDF; copy a finding for a
+  bug bounty platform or a ticket.
+- **Work as a QA team.** QA mode with plain names, a guided first QA day, test
+  cases (written, imported, suggested), defects with retest, test runs per
+  build, a release gate that can fail CI, and "Done for today".
+- **Use AI only if you want it.** A local model (Ollama or any OpenAI-compatible
+  server); cloud models are off until you switch them on for one program, with
+  a preview, a password and an audit trail. The AI suggests and never acts.
+- **Automate.** A command line (`import`, `query`, `retest`, `results`, `gate`,
+  `report`), a read-only MCP server for your own AI client, and sharing with a
+  teammate as an encrypted file.
+
+### How it protects your data
+- Listens on this computer only (127.0.0.1) and refuses other addresses.
+- Masks tokens, keys and cookies before anything is stored.
+- Keeps its data folder readable by your account only, and checks it
+  (**Help → Setup check**).
+- Never sends a request to a target: you test in your proxy and ScopeLace
+  reads the result back.
+- No telemetry, analytics or update check.
+
+### Install
+- One line for macOS, Linux and Windows. It checks the download's SHA-256 before
+  unpacking and needs no sudo or admin rights. Node.js is included.
+- Five practice labs with answer keys and pre-recorded sessions need no browser
+  or proxy.
+- Licence: AGPL-3.0-only, with a contributor licence agreement.
+
+### Known limits
+- The database is not encrypted at rest; use full-disk encryption.
+- Redaction misses secret formats it does not know. See the
+  [threat model](docs/threat-model.md).
+- Firefox and WebKit on Windows have not been tested.

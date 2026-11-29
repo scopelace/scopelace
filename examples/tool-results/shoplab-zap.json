@@ -1,0 +1,53 @@
+{
+ "@programName": "ZAP",
+ "@version": "2.16.0",
+ "@generated": "Thu, 20 Nov 2026 09:20:00",
+ "site": [
+  {
+   "@name": "https://api.shoplab.test",
+   "@host": "api.shoplab.test",
+   "@port": "443",
+   "@ssl": "true",
+   "alerts": [
+    {
+     "pluginid": "10021",
+     "alertRef": "10021",
+     "alert": "X-Content-Type-Options Header Missing",
+     "name": "X-Content-Type-Options Header Missing",
+     "riskcode": "1",
+     "confidence": "2",
+     "riskdesc": "Low (Medium)",
+     "desc": "<p>The Anti-MIME-Sniffing header was not set. Synthetic example.</p>",
+     "instances": [
+      {
+       "uri": "https://api.shoplab.test/api/products?category=books",
+       "method": "GET",
+       "param": "x-content-type-options",
+       "attack": "",
+       "evidence": ""
+      }
+     ],
+     "cweid": "693"
+    },
+    {
+     "pluginid": "40012",
+     "alertRef": "40012",
+     "alert": "Cross Site Scripting (Reflected)",
+     "riskcode": "3",
+     "confidence": "2",
+     "desc": "<p>Synthetic example.</p>",
+     "instances": [
+      {
+       "uri": "https://api.shoplab.test/api/search?q=test",
+       "method": "GET",
+       "param": "q",
+       "attack": "",
+       "evidence": "<b>test</b>"
+      }
+     ],
+     "cweid": "79"
+    }
+   ]
+  }
+ ]
+}

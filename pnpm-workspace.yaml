@@ -1,0 +1,17 @@
+packages:
+  - apps/*
+  - packages/*
+  - labs/*
+  - extensions/*
+
+# Only these packages may run install scripts (pnpm blocks all others).
+allowBuilds:
+  '@prisma/engines': true
+  better-sqlite3: true
+  prisma: true
+  '@swc/core': false
+  esbuild: false
+
+# Patched versions of transitive dependencies flagged by `pnpm audit`.
+overrides:
+  effect: '^3.22.1'

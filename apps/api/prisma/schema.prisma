@@ -1,0 +1,878 @@
+// ScopeLace local database (SQLite). Only in-scope, redacted traffic is stored.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
+  // Compiled CommonJS needs extensionless relative imports.
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+/// An authorized program and its validated scope file.
+model Program {
+  id              String               @id
+  name            String
+  scope           Json
+  /// Known answers (lab answer key or private ground truth), used only for scoring.
+  answerKey       Json?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  imports         ImportRun[]
+  endpoints       Endpoint[]
+  exchanges       Exchange[]
+  evidence        FindingEvidence[]
+  aiJobs          AiJob[]
+  hypotheses      Hypothesis[]
+  caidoSync       CaidoSync?
+  zapSync         ZapSync?
+  reportDrafts    ReportDraft[]
+  draftVersions   ReportDraftVersion[]
+  declared        DeclaredEndpoint[]
+  operations      Operation[]
+  notifications   Notification[]
+  inboxState      InboxState?
+  inboxFiles      InboxFile[]
+  leads           Lead[]
+  coverage        CoverageItem[]
+  identities      Identity[]
+  reviews         EndpointReview[]
+  attachments     Attachment[]
+  watchRules      WatchRule[]
+  ruleMatches     RuleMatch[]
+  ingestTokens    IngestToken[]
+  submissions     Submission[]
+  goals           Goal[]
+  contractReviews ContractReview[]
+  checkMutes      CheckMute[]
+  testRuns        TestRun[]
+  testCases       TestCase[]
+  releaseGate     ReleaseGate?
+  goalLinks       GoalLink[]
+  journal         JournalEntry[]
+  stories         ImpactStory[]
+  comments        FindingComment[]
+  roleChecks      RoleCheck[]
+}
+
+/// One import of a traffic file. Refused traffic is counted, never stored.
+model ImportRun {
+  id               String     @id @default(cuid())
+  programId        String
+  program          Program    @relation(fields: [programId], references: [id], onDelete: Cascade)
+  adapter          String
+  fileName         String
+  fileSha256       String
+  fileBytes        Int
+  status           String
+  totalEntries     Int        @default(0)
+  keptEntries      Int        @default(0)
+  duplicateEntries Int        @default(0)
+  refusedEntries   Int        @default(0)
+  /// { byReason: { reason: count }, byHost: { host: count } }
+  refused          Json
+  error            String?
+  startedAt        DateTime   @default(now())
+  finishedAt       DateTime?
+  exchanges        Exchange[]
+
+  @@index([programId, startedAt])
+}
+
+/// A method + host + templated path, e.g. GET api.shoplab.test /api/orders/{id}.
+model Endpoint {
+  id           String          @id @default(cuid())
+  programId    String
+  program      Program         @relation(fields: [programId], references: [id], onDelete: Cascade)
+  method       String
+  host         String
+  pathTemplate String
+  firstSeenAt  DateTime
+  lastSeenAt   DateTime
+  hitCount     Int             @default(0)
+  /// number[]
+  statuses     Json
+  /// string[]
+  queryParams  Json
+  /// string[]
+  bodyParams   Json
+  exchanges    Exchange[]
+  aiJobs       AiJob[]
+  hypotheses   Hypothesis[]
+  review       EndpointReview?
+  goalLinks    GoalLink[]
+  testCases    TestCase[]
+  roleChecks   RoleCheck[]
+
+  @@unique([programId, method, host, pathTemplate])
+}
+
+/// One redacted request/response pair.
+model Exchange {
+  id            String            @id @default(cuid())
+  programId     String
+  program       Program           @relation(fields: [programId], references: [id], onDelete: Cascade)
+  importRunId   String
+  importRun     ImportRun         @relation(fields: [importRunId], references: [id], onDelete: Cascade)
+  endpointId    String
+  endpoint      Endpoint          @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  /// Same request at the same time from the same file = same key; re-imports are skipped.
+  dedupeKey     String
+  method        String
+  url           String
+  host          String
+  path          String
+  status        Int
+  mimeType      String?
+  startedAt     DateTime
+  durationMs    Float
+  requestBytes  Int
+  responseBytes Int
+  /// The redacted HAR entry.
+  entry         Json
+  createdAt     DateTime          @default(now())
+  /// WebSocket frames stored with this upgrade request (0 for plain HTTP).
+  wsMessages    Int               @default(0)
+  evidenceFor   FindingEvidence[]
+
+  @@unique([programId, dedupeKey])
+  @@index([programId, endpointId])
+  @@index([programId, startedAt])
+  // Latest requests of one endpoint, and the requests of one import, without a full scan.
+  @@index([endpointId, startedAt])
+  @@index([importRunId])
+}
+
+/// Append-only record of what was done, by whom, to what.
+model AuditEvent {
+  id         String   @id @default(cuid())
+  at         DateTime @default(now())
+  actor      String
+  action     String
+  targetType String?
+  targetId   String?
+  detail     Json?
+
+  @@index([at])
+}
+
+/// One local-model analysis. Resumable: running jobs return to the queue on restart.
+model AiJob {
+  id          String       @id @default(cuid())
+  programId   String
+  program     Program      @relation(fields: [programId], references: [id], onDelete: Cascade)
+  endpointId  String
+  endpoint    Endpoint     @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  task        String
+  model       String
+  reason      String
+  status      String       @default("queued")
+  attempts    Int          @default(0)
+  promptChars Int          @default(0)
+  latencyMs   Int?
+  error       String?
+  result      Json?
+  createdAt   DateTime     @default(now())
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  hypotheses  Hypothesis[]
+
+  @@index([status, createdAt])
+  @@index([programId, createdAt])
+}
+
+/// An AI suggestion. Stays "unverified" until a person confirms or refutes it.
+model Hypothesis {
+  id             String            @id @default(cuid())
+  programId      String
+  program        Program           @relation(fields: [programId], references: [id], onDelete: Cascade)
+  endpointId     String
+  endpoint       Endpoint          @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  aiJobId        String?
+  aiJob          AiJob?            @relation(fields: [aiJobId], references: [id], onDelete: SetNull)
+  source         String            @default("ai")
+  model          String?
+  title          String
+  rationale      String
+  confidence     Float
+  verifySteps    Json
+  status         String            @default("unverified")
+  severity       String?
+  notes          String?
+  /// CVSS v3.1 base vector, set when a finding is confirmed (optional).
+  cvss           String?
+  cvssScore      Float?
+  cwe            String?
+  createdAt      DateTime          @default(now())
+  decidedAt      DateTime?
+  /// Set when someone starts checking an unverified idea (board column "Checking").
+  checkingAt     DateTime?
+  /// Set when a confirmed finding has been submitted (board column "Reported").
+  reportedAt     DateTime?
+  /// Handle of the teammate whose work this came from (merged file); null = this install.
+  author         String?
+  /// Unverified idea listed in the report under "Plausible risks (not demonstrated)".
+  plausible      Boolean           @default(false)
+  /// Model ideas: how much of what the idea quotes was found in the traffic (strong | some | limited).
+  strength       String?
+  /// Model ideas: { observed: [{text, found}], unknown: [], ifSafe, ifNot, exampleIds: [] }.
+  grounding      Json?
+  /// Your verdict on a model idea: useful | not-useful, with an optional reason.
+  feedback       String?
+  feedbackReason String?
+  /// Bug-ticket fields: what should happen and what happens instead.
+  expected       String?
+  actual         String?
+  /// After confirmation: open (null) | fixed (by dev) | verified (by a retest) | reopened.
+  defectState    String?
+  fixedIn        String?
+  fixedAt        DateTime?
+  verifiedIn     String?
+  verifiedAt     DateTime?
+  reopenCount    Int               @default(0)
+  /// Who on the team handles it (team name); null = anyone.
+  assignee       String?
+  /// When the assignee was last set, so a merge keeps the newest choice.
+  assignedAt     DateTime?
+  testCases      TestCase[]
+  attachments    Attachment[]
+  evidence       FindingEvidence[]
+  comments       FindingComment[]
+  submission     Submission?
+  goalLinks      GoalLink[]
+
+  @@index([programId, status])
+}
+
+/// Where a confirmed finding was submitted and what came of it: the bounty tracker.
+model Submission {
+  id           String     @id @default(cuid())
+  programId    String
+  program      Program    @relation(fields: [programId], references: [id], onDelete: Cascade)
+  hypothesisId String     @unique
+  hypothesis   Hypothesis @relation(fields: [hypothesisId], references: [id], onDelete: Cascade)
+  /// hackerone, bugcrowd, intigriti, yeswehack, email, other
+  platform     String
+  /// The report's ID or link on the platform.
+  reference    String?
+  /// submitted, triaged, needs-info, duplicate, informative, not-applicable, resolved, paid
+  state        String     @default("submitted")
+  /// Bounty plus bonus, in `currency`.
+  payout       Float?
+  currency     String     @default("USD")
+  submittedAt  DateTime
+  paidAt       DateTime?
+  note         String?
+  /// [{ state, at }] every state it went through.
+  history      Json
+  updatedAt    DateTime   @updatedAt
+
+  @@index([programId, state])
+}
+
+/// Incremental, read-only sync from a local Caido instance, per program.
+model CaidoSync {
+  programId  String    @id
+  program    Program   @relation(fields: [programId], references: [id], onDelete: Cascade)
+  cursor     String?
+  watch      Boolean   @default(false)
+  imported   Int       @default(0)
+  lastSyncAt DateTime?
+  lastError  String?
+}
+
+/// A tool reader the user defined (field mapping only, no code). Applies to every program.
+model CustomReader {
+  id         String   @id
+  name       String
+  definition Json
+  enabled    Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+/// A report or submission text the researcher edited in ScopeLace. key = a finding id, or "report" for the whole report.
+model ReportDraft {
+  id        String   @id @default(cuid())
+  programId String
+  program   Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  key       String
+  platform  String
+  title     String
+  body      String
+  updatedAt DateTime @updatedAt
+
+  @@unique([programId, key, platform])
+}
+
+/// Read-only pull from a local OWASP ZAP's API: the highest history id already read.
+model ZapSync {
+  programId  String    @id
+  program    Program   @relation(fields: [programId], references: [id], onDelete: Cascade)
+  lastId     Int       @default(0)
+  watch      Boolean   @default(false)
+  imported   Int       @default(0)
+  lastSyncAt DateTime?
+  lastError  String?
+}
+
+/// API surface a document or collection says exists (OpenAPI, Postman, curl). Compared with traffic, never mixed into it.
+model DeclaredEndpoint {
+  id           String   @id @default(cuid())
+  programId    String
+  program      Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  method       String
+  /// Empty when the source does not name a host.
+  host         String
+  pathTemplate String
+  /// Normalised "METHOD /path/{}" used for comparison.
+  key          String
+  source       String
+  summary      String?
+  /// OpenAPI: the documented answer schema per status, to check stored answers against.
+  contract     Json?
+  createdAt    DateTime @default(now())
+
+  @@unique([programId, host, key])
+}
+
+/// One authorized engagement inside a program. Modules run only inside an operation.
+model Operation {
+  id        String      @id @default(cuid())
+  programId String
+  program   Program     @relation(fields: [programId], references: [id], onDelete: Cascade)
+  name      String
+  objective String
+  status    String      @default("active")
+  createdAt DateTime    @default(now())
+  closedAt  DateTime?
+  runs      ModuleRun[]
+
+  @@index([programId, createdAt])
+}
+
+/// One run of a module, with its parameters, result and (for active modules) approval.
+model ModuleRun {
+  id           String    @id @default(cuid())
+  operationId  String
+  operation    Operation @relation(fields: [operationId], references: [id], onDelete: Cascade)
+  programId    String
+  moduleId     String
+  kind         String
+  status       String
+  params       Json
+  result       Json?
+  error        String?
+  approvedAt   DateTime?
+  approvalNote String?
+  createdAt    DateTime  @default(now())
+  finishedAt   DateTime?
+
+  @@index([operationId, createdAt])
+}
+
+/// One entry in the in-app notification inbox. Text is built from redacted, already-summarised events.
+model Notification {
+  id        String    @id @default(cuid())
+  programId String?
+  program   Program?  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  kind      String
+  level     String // info | success | warning | error
+  title     String
+  body      String?
+  link      String?
+  /// Text safe to send off this machine: event kind and counts only, no hosts, paths, names or values.
+  push      String
+  /// Stops repeats of the same reminder (e.g. one authorization-expiry warning per program per day).
+  dedupeKey String?   @unique
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  @@index([createdAt])
+  @@index([readAt])
+}
+
+/// Delivery settings for notifications (a single row, id = 1). Everything off by default.
+model NotifySettings {
+  id                 Int       @id @default(1)
+  ntfyEnabled        Boolean   @default(false)
+  ntfyUrl            String?
+  minLevel           String    @default("warning")
+  includeProgramName Boolean   @default(false)
+  delivered          Int       @default(0)
+  lastDeliveryAt     DateTime?
+  lastError          String?
+  updatedAt          DateTime  @updatedAt
+}
+
+/// A local account. Passwords are stored only as scrypt hashes.
+model User {
+  id           String    @id @default(cuid())
+  username     String    @unique
+  passwordHash String
+  failedLogins Int       @default(0)
+  lockedUntil  DateTime?
+  createdAt    DateTime  @default(now())
+  lastLoginAt  DateTime?
+  sessions     Session[]
+}
+
+/// A signed-in browser. Only a SHA-256 of the cookie value is stored.
+model Session {
+  id          String    @id
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  lastSeenAt  DateTime  @default(now())
+  expiresAt   DateTime
+  /// Sensitive actions are allowed until this time after the password is re-entered (step-up).
+  stepUpUntil DateTime?
+
+  @@index([userId])
+}
+
+/// Drop-folder import per program: files placed in <inbox>/<programId>/ are imported automatically.
+/// Watching is on unless the user turned it off (a program without a row is watched too).
+model InboxState {
+  programId  String    @id
+  program    Program   @relation(fields: [programId], references: [id], onDelete: Cascade)
+  watch      Boolean   @default(true)
+  imported   Int       @default(0)
+  failed     Int       @default(0)
+  lastScanAt DateTime?
+  lastError  String?
+}
+
+/// One file picked up from a drop folder. The hash stops the same file being imported twice.
+model InboxFile {
+  id          String   @id @default(cuid())
+  programId   String
+  program     Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  name        String
+  sha256      String
+  bytes       Int
+  status      String // imported | failed | duplicate
+  adapter     String?
+  detail      Json?
+  importRunId String?
+  createdAt   DateTime @default(now())
+
+  @@unique([programId, sha256])
+  @@index([programId, createdAt])
+}
+
+/// Something a tool reported that is not an HTTP exchange (host, service, TLS,
+/// code, secret, hidden parameters, GraphQL operation). A lead to review, not a finding.
+model Lead {
+  id        String   @id @default(cuid())
+  programId String
+  program   Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  tool      String
+  /// The scanner inside a multi-tool format (e.g. Semgrep in SARIF).
+  source    String?
+  kind      String
+  ruleId    String
+  title     String
+  severity  String
+  location  String
+  /// Set when the lead is about a host (scope-checked on import).
+  host      String?
+  detail    String?
+  /// Redacted strings; secrets appear only as fingerprints.
+  evidence  Json
+  /// open | reviewing | done | dismissed
+  status    String   @default("open")
+  note      String?
+  seen      Int      @default(1)
+  dedupeKey String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([programId, dedupeKey])
+  @@index([programId, kind, status])
+}
+
+/// One methodology checklist item per program (status set by the researcher).
+model CoverageItem {
+  programId String
+  program   Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  itemId    String
+  /// todo | doing | done | na
+  status    String   @default("todo")
+  note      String?
+  updatedAt DateTime @updatedAt
+
+  @@id([programId, itemId])
+}
+
+/// A test account ("User A", "Admin"), recognised by the fingerprints of its masked credentials.
+model Identity {
+  id           String   @id @default(cuid())
+  programId    String
+  program      Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  label        String
+  color        String
+  /// 8-hex fingerprints of [REDACTED:kind:fp] markers that belong to this account. Never the values.
+  fingerprints Json
+  createdAt    DateTime @default(now())
+
+  @@unique([programId, label])
+}
+
+/// Whether a person has tested an endpoint yet. Absent means untested.
+model EndpointReview {
+  programId  String
+  program    Program   @relation(fields: [programId], references: [id], onDelete: Cascade)
+  endpointId String    @unique
+  endpoint   Endpoint  @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  status     String // untested | testing | tested | skip
+  note       String?
+  /// Who is testing it (team name); null with a time means released.
+  claimedBy  String?
+  claimedAt  DateTime?
+  /// Team name of whoever set the status (null = this install, before team names).
+  reviewedBy String?
+  updatedAt  DateTime  @updatedAt
+
+  @@id([programId, endpointId])
+}
+
+/// A file (screenshot, PDF, text) attached to a finding. Stored under data/attachments; NOT redacted.
+model Attachment {
+  id           String     @id @default(cuid())
+  programId    String
+  program      Program    @relation(fields: [programId], references: [id], onDelete: Cascade)
+  hypothesisId String
+  hypothesis   Hypothesis @relation(fields: [hypothesisId], references: [id], onDelete: Cascade)
+  name         String
+  mime         String
+  bytes        Int
+  sha256       String
+  createdAt    DateTime   @default(now())
+
+  @@index([hypothesisId])
+}
+
+/// A watch rule: a declarative check run over stored, redacted traffic on every import. Never code.
+model WatchRule {
+  id          String      @id @default(cuid())
+  /// null = applies to every program.
+  programId   String?
+  program     Program?    @relation(fields: [programId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  severity    String      @default("low")
+  enabled     Boolean     @default(true)
+  definition  Json
+  /// manual | ai | starter | finding
+  source      String      @default("manual")
+  /// The plain-language request the local model drafted this rule from.
+  prompt      String?
+  /// Team name of whoever wrote it, when it came from a teammate's file; null = this install.
+  author      String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  matches     RuleMatch[]
+
+  @@index([programId])
+}
+
+/// One exchange (or new endpoint) a watch rule matched.
+model RuleMatch {
+  id         String    @id @default(cuid())
+  ruleId     String
+  rule       WatchRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  programId  String
+  program    Program   @relation(fields: [programId], references: [id], onDelete: Cascade)
+  exchangeId String?
+  endpointId String?
+  /// What matched, with short masked snippets.
+  reasons    Json
+  /// new | reviewed | dismissed
+  status     String    @default("new")
+  dedupeKey  String
+  createdAt  DateTime  @default(now())
+
+  @@unique([ruleId, dedupeKey])
+  @@index([programId, status])
+}
+
+/// A key the browser extension uses to send in-scope captures to one program. Only its SHA-256 is stored.
+model IngestToken {
+  id         String    @id @default(cuid())
+  programId  String
+  program    Program   @relation(fields: [programId], references: [id], onDelete: Cascade)
+  label      String
+  tokenHash  String    @unique
+  /// The first characters, so the person can tell keys apart.
+  prefix     String
+  /// "ingest" (browser, Burp and ZAP extensions) or "automation" (command-line tool).
+  kind       String    @default("ingest")
+  uses       Int       @default(0)
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+}
+
+/// A captured request linked to a finding as proof of concept. "baseline" is
+/// the expected behaviour (for example the owner reading their own object),
+/// "proof" shows the issue. Points at the stored, redacted exchange.
+model FindingEvidence {
+  id           String     @id @default(cuid())
+  programId    String
+  program      Program    @relation(fields: [programId], references: [id], onDelete: Cascade)
+  hypothesisId String
+  hypothesis   Hypothesis @relation(fields: [hypothesisId], references: [id], onDelete: Cascade)
+  exchangeId   String
+  exchange     Exchange   @relation(fields: [exchangeId], references: [id], onDelete: Cascade)
+  role         String
+  caption      String?
+  createdAt    DateTime   @default(now())
+
+  @@unique([hypothesisId, exchangeId])
+  @@index([hypothesisId])
+}
+
+/// A note in the program's work journal, optionally about one endpoint.
+model JournalEntry {
+  id         String   @id @default(cuid())
+  programId  String
+  program    Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  endpointId String?
+  text       String
+  createdAt  DateTime @default(now())
+  /// Handle of the teammate who wrote it (merged file); null = this install.
+  author     String?
+
+  @@index([programId, createdAt])
+  @@index([endpointId])
+}
+
+/// An impact story: findings the researcher put in order to show their combined
+/// impact. Each step is labelled at report time by its evidence (demonstrated,
+/// confirmed by hand, or plausible); the app never proposes steps.
+model ImpactStory {
+  id        String   @id @default(cuid())
+  programId String
+  program   Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  title     String
+  summary   String?
+  /// [{ hypothesisId, note }] in the researcher's order.
+  steps     Json
+  /// Handle of the teammate who wrote it (merged file); null = this install.
+  author    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([programId])
+}
+
+/// A comment on a finding: the team's discussion, with authors.
+model FindingComment {
+  id           String     @id @default(cuid())
+  programId    String
+  program      Program    @relation(fields: [programId], references: [id], onDelete: Cascade)
+  hypothesisId String
+  hypothesis   Hypothesis @relation(fields: [hypothesisId], references: [id], onDelete: Cascade)
+  /// Team name of whoever wrote it; null = this install before a team name was set.
+  author       String?
+  text         String
+  createdAt    DateTime   @default(now())
+
+  @@index([hypothesisId, createdAt])
+}
+
+/// An earlier saved version of a report or submission text, to compare and restore (the last 30 per draft).
+model ReportDraftVersion {
+  id        String   @id @default(cuid())
+  programId String
+  program   Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  key       String
+  platform  String
+  title     String
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([programId, key, platform, createdAt])
+}
+
+/// What the person (or team) set out to show or check, written by them: "Read another workspace's tasks", "Checkout works for guest users".
+model Goal {
+  id        String     @id @default(cuid())
+  programId String
+  program   Program    @relation(fields: [programId], references: [id], onDelete: Cascade)
+  title     String
+  why       String?
+  /// open | met | dropped
+  status    String     @default("open")
+  /// Team name of whoever wrote it; null = this install.
+  author    String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  links     GoalLink[]
+
+  @@index([programId, status])
+}
+
+/// An endpoint or an idea/finding the person linked to a goal. Exactly one of endpointId and hypothesisId is set.
+model GoalLink {
+  id           String      @id @default(cuid())
+  programId    String
+  program      Program     @relation(fields: [programId], references: [id], onDelete: Cascade)
+  goalId       String
+  goal         Goal        @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  endpointId   String?
+  endpoint     Endpoint?   @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  hypothesisId String?
+  hypothesis   Hypothesis? @relation(fields: [hypothesisId], references: [id], onDelete: Cascade)
+  createdAt    DateTime    @default(now())
+
+  @@unique([goalId, endpointId, hypothesisId])
+  @@index([programId])
+}
+
+/// Your decision on one contract difference: a bug, expected behaviour, or the
+/// document being out of date. Keyed by the operation (method + path), the
+/// field path and the problem, so it survives re-imports and restores.
+model ContractReview {
+  id        String   @id @default(cuid())
+  programId String
+  program   Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  opKey     String
+  at        String
+  problem   String
+  /// bug | expected | doc
+  state     String
+  note      String?
+  author    String?
+  updatedAt DateTime @updatedAt
+
+  @@unique([programId, opKey, at, problem])
+}
+
+/// A check the person hid: one check, one kind on one host, or one kind everywhere.
+/// Hidden checks stay listed under "Hidden" and no longer queue the local model.
+model CheckMute {
+  id        String   @id @default(cuid())
+  programId String
+  program   Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  kind      String
+  /// "" = every host
+  host      String   @default("")
+  /// "" = every check of this kind (on that host)
+  checkKey  String   @default("")
+  /// not-useful | expected | known | false-alarm
+  reason    String
+  note      String?
+  author    String?
+  createdAt DateTime @default(now())
+
+  @@unique([programId, kind, host, checkKey])
+}
+
+/// A saved snapshot of every endpoint's test result, named after the build
+/// or release it was run against, so one release can be compared with the last.
+model TestRun {
+  id          String    @id @default(cuid())
+  programId   String
+  program     Program   @relation(fields: [programId], references: [id], onDelete: Cascade)
+  /// Build or release, e.g. "2.4.0 (build 1182)".
+  name        String
+  note        String?
+  /// Team name of whoever saved it; null = this install.
+  author      String?
+  /// Where it was tested: staging, production, a test server...
+  environment String?
+  /// Who is responsible for this run.
+  assignee    String?
+  /// [{ key, endpointId, endpoint, host, result, defects, tester, ms }]
+  results     Json
+  /// Only test cases with this tag were saved; null = all.
+  suite       String?
+  /// [{ key, endpoint (case title), host (its endpoint), result, defects, tester, tags }]
+  cases       Json?
+  /// Confirmed defects at the time: [{ title, severity, state }].
+  defects     Json?
+  /// The release gate's verdict at the time: { verdict, checks }.
+  gate        Json?
+  /// Sign-off: go | no-go, who, when, and the exceptions accepted.
+  decision    String?
+  signedBy    String?
+  signedAt    DateTime?
+  signNote    String?
+  createdAt   DateTime  @default(now())
+
+  @@unique([programId, name, createdAt])
+  @@index([programId, createdAt])
+}
+
+/// A test case: what to do, on which endpoint, and what should happen, with its latest result.
+model TestCase {
+  id            String      @id @default(cuid())
+  programId     String
+  program       Program     @relation(fields: [programId], references: [id], onDelete: Cascade)
+  /// Matches the case across runs, backups and team files: its endpoint and title.
+  key           String
+  /// Shown as TC-n.
+  number        Int
+  title         String
+  preconditions String?
+  steps         Json
+  expected      String?
+  /// Suite tags, comma separated: smoke,regression.
+  tags          String      @default("")
+  endpointId    String?
+  endpoint      Endpoint?   @relation(fields: [endpointId], references: [id], onDelete: SetNull)
+  /// Where it came from when imported (TestRail C12, Xray PROJ-7).
+  externalId    String?
+  /// passed | failed | blocked | skipped | not-run
+  result        String      @default("not-run")
+  actual        String?
+  resultNote    String?
+  testedBy      String?
+  testedAt      DateTime?
+  /// Who should run it (team name), set by whoever plans the work; null = anyone.
+  assignee      String?
+  /// When the assignee was last set, so a merge keeps the newest choice.
+  assignedAt    DateTime?
+  /// The defect logged from this case failing.
+  hypothesisId  String?
+  hypothesis    Hypothesis? @relation(fields: [hypothesisId], references: [id], onDelete: SetNull)
+  author        String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([programId, key])
+  @@index([programId, number])
+}
+
+/// The rules a test run must meet before a release: open defects, regressions, blocked cases, suites.
+model ReleaseGate {
+  programId String   @id
+  program   Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  rules     Json
+  updatedAt DateTime @updatedAt
+}
+
+/// Coverage by role: what a tester recorded for one endpoint as one test user
+/// (role), per environment. A record of verification, never inferred from traffic.
+model RoleCheck {
+  id          String   @id @default(cuid())
+  programId   String
+  program     Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  endpointId  String
+  endpoint    Endpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  /// The test user's label (labels are unique per program and match across team files), or "anonymous".
+  role        String
+  /// "" when no environment was named.
+  environment String   @default("")
+  status      String // verified | pending | failed | na
+  note        String?
+  recordedBy  String?
+  updatedAt   DateTime @updatedAt
+
+  @@unique([endpointId, role, environment])
+  @@index([programId])
+}

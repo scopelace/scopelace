@@ -1,0 +1,82 @@
+{
+ "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+ "version": "2.1.0",
+ "runs": [
+  {
+   "tool": {
+    "driver": {
+     "name": "Sample Code Scanner",
+     "rules": [
+      {
+       "id": "sample.redirect-from-query",
+       "shortDescription": {
+        "text": "Open redirect from user input"
+       },
+       "properties": {
+        "security-severity": "6.1",
+        "tags": [
+         "CWE-601: Open Redirect",
+         "OWASP-A01:2021",
+         "security"
+        ]
+       }
+      },
+      {
+       "id": "sample.sql-from-request",
+       "shortDescription": {
+        "text": "SQL built from request data"
+       },
+       "properties": {
+        "security-severity": "9.8",
+        "tags": [
+         "CWE-89",
+         "security"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "results": [
+    {
+     "ruleId": "sample.redirect-from-query",
+     "level": "warning",
+     "message": {
+      "text": "res.redirect() uses req.query.next"
+     },
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "labs/shoplab/src/routes/auth.js"
+        },
+        "region": {
+         "startLine": 42
+        }
+       }
+      }
+     ]
+    },
+    {
+     "ruleId": "sample.sql-from-request",
+     "level": "error",
+     "message": {
+      "text": "knex.raw() with string concatenation"
+     },
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "labs/shoplab/src/routes/search.js"
+        },
+        "region": {
+         "startLine": 17
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

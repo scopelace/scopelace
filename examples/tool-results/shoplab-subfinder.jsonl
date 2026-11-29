@@ -1,0 +1,5 @@
+{"host": "api.shoplab.test", "input": "shoplab.test", "source": "crtsh"}
+{"host": "api.shoplab.test", "input": "shoplab.test", "source": "certspotter"}
+{"host": "staging.shoplab.test", "input": "shoplab.test", "source": "crtsh"}
+{"host": "admin.shoplab.test", "input": "shoplab.test", "source": "crtsh"}
+{"host": "shop.shoplab.test", "input": "shoplab.test", "source": "alienvault"}

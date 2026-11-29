@@ -1,0 +1,3 @@
+api.shoplab.test (FQDN) --> a_record --> 10.0.0.5 (IPAddress)
+shoplab.test (FQDN) --> ns_record --> ns1.shoplab.test (FQDN)
+10.0.0.0/24 (Netblock) --> contains --> 10.0.0.5 (IPAddress)

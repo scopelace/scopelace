@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "lab": "teamboard",
+  "description": "Planted bugs in TeamBoard (access control). Spoilers: open only after trying the lab.",
+  "bugs": [
+    {
+      "id": "TB-1",
+      "title": "Cross-tenant IDOR: a task from another workspace is readable through your own workspace",
+      "class": "access-control",
+      "severity": "high",
+      "method": "GET",
+      "pathTemplate": "/api/workspaces/{id}/tasks/{id}",
+      "keywords": ["idor", "bola", "tenant", "workspace", "another", "cross", "object", "authorization"],
+      "hint": "Membership is checked for the workspace in the URL. Is the task checked too?"
+    },
+    {
+      "id": "TB-2",
+      "title": "Any member, even a viewer, can remove other members",
+      "class": "access-control",
+      "severity": "high",
+      "method": "DELETE",
+      "pathTemplate": "/api/workspaces/{id}/members/{id}",
+      "keywords": ["bfla", "function level", "viewer", "remove member", "admin only", "role", "authorization"],
+      "hint": "Who should be allowed to remove a teammate?"
+    },
+    {
+      "id": "TB-3",
+      "title": "Read-only viewer can change tasks",
+      "class": "access-control",
+      "severity": "medium",
+      "method": "PATCH",
+      "pathTemplate": "/api/tasks/{id}",
+      "keywords": ["viewer", "read-only", "role", "write", "authorization", "privilege"],
+      "hint": "Log in as Dave (viewer) and edit something."
+    },
+    {
+      "id": "TB-4",
+      "title": "Member can invite an admin or owner (privilege escalation)",
+      "class": "access-control",
+      "severity": "critical",
+      "method": "POST",
+      "pathTemplate": "/api/workspaces/{id}/invites",
+      "keywords": ["invite", "role", "owner", "admin", "privilege", "escalation", "mass assignment"],
+      "hint": "What roles can an invite carry, and who chooses?"
+    },
+    {
+      "id": "TB-5",
+      "title": "User profile exposes email and API key to any signed-in user",
+      "class": "exposure",
+      "severity": "high",
+      "method": "GET",
+      "pathTemplate": "/api/users/{id}",
+      "keywords": ["api key", "exposure", "disclosure", "leak", "email", "profile", "sensitive"],
+      "hint": "Look at what /api/users returns for someone outside your company."
+    },
+    {
+      "id": "TB-6",
+      "title": "CSV export needs no login",
+      "class": "access-control",
+      "severity": "high",
+      "method": "GET",
+      "pathTemplate": "/api/workspaces/{id}/export",
+      "keywords": ["export", "csv", "unauthenticated", "without login", "authentication", "format"],
+      "hint": "Same route, another format."
+    }
+  ],
+  "endpoints": [
+    "GET /",
+    "POST /api/login",
+    "POST /api/logout",
+    "GET /api/me",
+    "GET /api/users/{id}",
+    "GET /api/workspaces",
+    "GET /api/workspaces/{id}/projects",
+    "GET /api/workspaces/{id}/tasks",
+    "POST /api/workspaces/{id}/tasks",
+    "GET /api/workspaces/{id}/tasks/{id}",
+    "DELETE /api/workspaces/{id}/tasks/{id}",
+    "PATCH /api/tasks/{id}",
+    "GET /api/workspaces/{id}/members",
+    "DELETE /api/workspaces/{id}/members/{id}",
+    "POST /api/workspaces/{id}/invites",
+    "POST /api/invites/{hex}/accept",
+    "PUT /api/workspaces/{id}/settings",
+    "GET /api/workspaces/{id}/export"
+  ]
+}

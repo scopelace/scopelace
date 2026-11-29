@@ -1,0 +1,25 @@
+[
+ {
+  "host": "shop.shoplab.test",
+  "ip": "192.0.2.10",
+  "port": "443",
+  "ssl": true,
+  "banner": "synthetic",
+  "vulnerabilities": [
+   {
+    "id": "999103",
+    "references": "",
+    "method": "GET",
+    "url": "/",
+    "msg": "The X-Content-Type-Options header is not set."
+   },
+   {
+    "id": "001234",
+    "references": "",
+    "method": "GET",
+    "url": "/backup.zip",
+    "msg": "/backup.zip: Potentially interesting archive file found."
+   }
+  ]
+ }
+]

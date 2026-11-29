@@ -1,0 +1,14 @@
+[
+  {
+    "url": "https://api.shoplab.test",
+    "detected": true,
+    "firewall": "ExampleWAF",
+    "manufacturer": "Example Inc."
+  },
+  {
+    "url": "https://admin.shoplab.test",
+    "detected": false,
+    "firewall": "None",
+    "manufacturer": "None"
+  }
+]

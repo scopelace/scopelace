@@ -1,0 +1,29 @@
+node_modules/
+dist/
+# Test coverage reports only (a bare "coverage/" also hid apps/api/src/coverage, the Coverage feature).
+/coverage/
+/apps/*/coverage/
+/packages/*/coverage/
+/labs/*/coverage/
+*.log
+.DS_Store
+
+# Local data and secrets never leave this machine
+.env
+.env.*
+!.env.example
+/data/
+captures/
+*.sqlite
+*.sqlite-journal
+*.db
+
+# Generated
+apps/api/src/generated/
+test-results/
+playwright-report/
+release/
+docs/demo/*.webm
+
+# Reference screenshots (pnpm screens): regenerate any time, not kept in git
+reference-screenshots/

@@ -1,0 +1,101 @@
+name: Release
+
+# Runs on a version tag (v1.0.0 …). Builds a ready-to-run bundle per
+# platform and the Burp extension, writes checksums and an SBOM, attests
+# where every file came from (signed build provenance), and creates a DRAFT
+# release for the maintainer to review and publish by hand.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-13, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm package
+      - run: node scripts/smoke-bundle.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundle-${{ matrix.os }}
+          path: |
+            release/*.tar.gz
+            release/*.zip
+            release/*.sha256
+          if-no-files-found: error
+
+  burp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: extensions/burp/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: burp-extension
+          path: extensions/burp/dist/scopelace-burp.jar
+          if-no-files-found: error
+
+  publish:
+    needs: [bundle, burp]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: One-line installers, with this repository filled in
+        run: |
+          sed 's#<owner>/scopelace#${{ github.repository }}#g' scripts/install.sh > dist/install.sh
+          sed 's#<owner>/scopelace#${{ github.repository }}#g' scripts/install.ps1 > dist/install.ps1
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - name: SBOM (SPDX) of the source tree and its dependencies
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: dist/scopelace.spdx.json
+      - name: Signed build provenance for every file
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: 'dist/*'
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: dist/*
+          body: |
+            See CHANGELOG.md for what changed.
+
+            **Check what you download**
+            - `sha256sum -c SHA256SUMS --ignore-missing` (macOS: `shasum -a 256 -c SHA256SUMS --ignore-missing`)
+            - `gh attestation verify <file> --repo ${{ github.repository }}` proves the file was built by this workflow from this repository.
+
+            **Install in one line** (checks the SHA-256 before unpacking; no sudo or admin rights)
+            - macOS / Linux: `curl -fsSL https://github.com/${{ github.repository }}/releases/latest/download/install.sh | sh`
+            - Windows (PowerShell): `irm https://github.com/${{ github.repository }}/releases/latest/download/install.ps1 | iex`
+
+            Or by hand: Node.js is included. Unpack, then run `./scopelace` (Windows: `scopelace.cmd`) and open http://127.0.0.1:8765.

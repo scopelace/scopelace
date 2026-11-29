@@ -1,0 +1,36 @@
+{
+  "version": "5.0.0",
+  "start": "2026-11-21T10:00:00Z",
+  "data": [
+    {
+      "file": "https://api.shoplab.test/static/jquery.min.js",
+      "results": [
+        {
+          "component": "jquery",
+          "version": "3.4.1",
+          "vulnerabilities": [
+            {
+              "severity": "medium",
+              "identifiers": {
+                "CVE": [
+                  "CVE-2020-11022"
+                ],
+                "summary": "XSS in htmlPrefilter"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "https://api.shoplab.test/static/ok.js",
+      "results": [
+        {
+          "component": "lodash",
+          "version": "4.17.21",
+          "vulnerabilities": []
+        }
+      ]
+    }
+  ]
+}

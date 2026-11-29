@@ -1,0 +1,32 @@
+{
+ "kics_version": "v2.2.1",
+ "files_scanned": 2,
+ "queries_total": 1,
+ "queries": [
+  {
+   "query_name": "Container runs as the administrator account",
+   "query_id": "00000000-0000-4000-8000-000000000001",
+   "query_url": "https://docs.example/kics/run-as-root",
+   "severity": "MEDIUM",
+   "platform": "Kubernetes",
+   "category": "Best Practices",
+   "description": "Containers should run as a normal user",
+   "files": [
+    {
+     "file_name": "infra/shoplab/deploy.yaml",
+     "similarity_id": "0f1e",
+     "line": 16,
+     "resource_type": "Deployment",
+     "resource_name": "shoplab",
+     "issue_type": "IncorrectValue",
+     "search_key": "metadata.name={{shoplab}}.spec.template.spec.containers.name={{web}}.securityContext.runAsUser",
+     "expected_value": "runAsUser is higher than 0",
+     "actual_value": "runAsUser is 0"
+    }
+   ]
+  }
+ ],
+ "severity_counters": {
+  "MEDIUM": 1
+ }
+}
