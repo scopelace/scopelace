@@ -1,0 +1,302 @@
+[
+ {
+  "message": "User ci-deploy has no second sign-in step.",
+  "metadata": {
+   "event_code": "lab_user_without_mfa",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "sample"
+   },
+   "version": "1.5.0"
+  },
+  "severity_id": 4,
+  "severity": "High",
+  "status": "New",
+  "status_code": "FAIL",
+  "status_detail": "User ci-deploy has no second sign-in step.",
+  "status_id": 1,
+  "finding_info": {
+   "title": "Deploy user has no second sign-in step",
+   "uid": "sample-lab_user_without_mfa-ci-deploy",
+   "desc": "Sample check written for the shoplab practice files: Deploy user has no second sign-in step."
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "uid": "arn:aws:iam::123456789012:user/ci-deploy",
+    "name": "ci-deploy",
+    "type": "Sample"
+   }
+  ],
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "123456789012",
+    "labels": []
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": "Require a second sign-in step for every user with console access."
+  },
+  "risk_details": "A stolen password is enough to act as this user.",
+  "class_uid": 2004,
+  "class_name": "Detection Finding"
+ },
+ {
+  "message": "Bucket shoplab-public-uploads can be read without signing in.",
+  "metadata": {
+   "event_code": "lab_bucket_public_read",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "sample"
+   },
+   "version": "1.5.0"
+  },
+  "severity_id": 5,
+  "severity": "Critical",
+  "status": "New",
+  "status_code": "FAIL",
+  "status_detail": "Bucket shoplab-public-uploads can be read without signing in.",
+  "status_id": 1,
+  "finding_info": {
+   "title": "Storage bucket allows anonymous reads",
+   "uid": "sample-lab_bucket_public_read-shoplab-public-uploads",
+   "desc": "Sample check written for the shoplab practice files: Storage bucket allows anonymous reads."
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "uid": "arn:aws:s3:::shoplab-public-uploads",
+    "name": "shoplab-public-uploads",
+    "type": "Sample"
+   }
+  ],
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "123456789012",
+    "labels": []
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": "Turn on the setting that blocks public access for the bucket and the account."
+  },
+  "risk_details": "Anyone can download what is stored in it.",
+  "class_uid": 2004,
+  "class_name": "Detection Finding"
+ },
+ {
+  "message": "Bucket shoplab-public-uploads lists its files to anyone.",
+  "metadata": {
+   "event_code": "lab_bucket_public_list",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "sample"
+   },
+   "version": "1.5.0"
+  },
+  "severity_id": 5,
+  "severity": "Critical",
+  "status": "New",
+  "status_code": "FAIL",
+  "status_detail": "Bucket shoplab-public-uploads lists its files to anyone.",
+  "status_id": 1,
+  "finding_info": {
+   "title": "Storage bucket can be listed by anyone",
+   "uid": "sample-lab_bucket_public_list-shoplab-public-uploads",
+   "desc": "Sample check written for the shoplab practice files: Storage bucket can be listed by anyone."
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "uid": "arn:aws:s3:::shoplab-public-uploads",
+    "name": "shoplab-public-uploads",
+    "type": "Sample"
+   }
+  ],
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "123456789012",
+    "labels": []
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": "Remove the public list permission from the bucket."
+  },
+  "risk_details": "File names can reveal what else is worth taking.",
+  "class_uid": 2004,
+  "class_name": "Detection Finding"
+ },
+ {
+  "message": "Snapshot snap-0000000000000001 is not encrypted.",
+  "metadata": {
+   "event_code": "lab_snapshots_encrypted",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "sample"
+   },
+   "version": "1.5.0"
+  },
+  "severity_id": 4,
+  "severity": "High",
+  "status": "New",
+  "status_code": "FAIL",
+  "status_detail": "Snapshot snap-0000000000000001 is not encrypted.",
+  "status_id": 1,
+  "finding_info": {
+   "title": "Disk snapshot is not encrypted",
+   "uid": "sample-lab_snapshots_encrypted-snap-0000000000000001",
+   "desc": "Sample check written for the shoplab practice files: Disk snapshot is not encrypted."
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "uid": "arn:aws:ec2:us-east-1:123456789012:snapshot/snap-0000000000000001",
+    "name": "snap-0000000000000001",
+    "type": "Sample"
+   }
+  ],
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "123456789012",
+    "labels": []
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": "Encrypt snapshots and set encryption on by default."
+  },
+  "risk_details": "Whoever receives a copy can read the disk.",
+  "class_uid": 2004,
+  "class_name": "Detection Finding"
+ },
+ {
+  "message": "Snapshot snap-0000000000000002 is not encrypted.",
+  "metadata": {
+   "event_code": "lab_snapshots_encrypted",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "sample"
+   },
+   "version": "1.5.0"
+  },
+  "severity_id": 4,
+  "severity": "High",
+  "status": "New",
+  "status_code": "FAIL",
+  "status_detail": "Snapshot snap-0000000000000002 is not encrypted.",
+  "status_id": 1,
+  "finding_info": {
+   "title": "Disk snapshot is not encrypted",
+   "uid": "sample-lab_snapshots_encrypted-snap-0000000000000002",
+   "desc": "Sample check written for the shoplab practice files: Disk snapshot is not encrypted."
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "uid": "arn:aws:ec2:us-east-1:123456789012:snapshot/snap-0000000000000002",
+    "name": "snap-0000000000000002",
+    "type": "Sample"
+   }
+  ],
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "123456789012",
+    "labels": []
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": "Encrypt snapshots and set encryption on by default."
+  },
+  "risk_details": "Whoever receives a copy can read the disk.",
+  "class_uid": 2004,
+  "class_name": "Detection Finding"
+ },
+ {
+  "message": "Snapshot snap-0000000000000001 is private.",
+  "metadata": {
+   "event_code": "lab_snapshots_not_public",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "sample"
+   },
+   "version": "1.5.0"
+  },
+  "severity_id": 5,
+  "severity": "Critical",
+  "status": "New",
+  "status_code": "PASS",
+  "status_detail": "Snapshot snap-0000000000000001 is private.",
+  "status_id": 1,
+  "finding_info": {
+   "title": "Disk snapshot is not shared with everyone",
+   "uid": "sample-lab_snapshots_not_public-snap-0000000000000001",
+   "desc": "Sample check written for the shoplab practice files: Disk snapshot is not shared with everyone."
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "uid": "arn:aws:ec2:us-east-1:123456789012:snapshot/snap-0000000000000001",
+    "name": "snap-0000000000000001",
+    "type": "Sample"
+   }
+  ],
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "123456789012",
+    "labels": []
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": ""
+  },
+  "risk_details": "",
+  "class_uid": 2004,
+  "class_name": "Detection Finding"
+ }
+]

@@ -1,0 +1,58 @@
+{
+ "commandline": "ffuf -u https://api.shoplab.test/api/FUZZ -w words.txt -H 'Authorization: Bearer FAKE-EXAMPLE-FFUF-TOKEN'",
+ "time": "2026-11-20T09:05:00Z",
+ "results": [
+  {
+   "input": {
+    "FUZZ": "orders"
+   },
+   "position": 1,
+   "status": 401,
+   "length": 21,
+   "words": 2,
+   "lines": 1,
+   "content-type": "application/json",
+   "redirectlocation": "",
+   "url": "https://api.shoplab.test/api/orders",
+   "duration": 1000000,
+   "host": "api.shoplab.test"
+  },
+  {
+   "input": {
+    "FUZZ": "cart"
+   },
+   "position": 2,
+   "status": 401,
+   "length": 21,
+   "words": 2,
+   "lines": 1,
+   "content-type": "application/json",
+   "redirectlocation": "",
+   "url": "https://api.shoplab.test/api/cart",
+   "duration": 1000000,
+   "host": "api.shoplab.test"
+  },
+  {
+   "input": {
+    "FUZZ": "payments"
+   },
+   "position": 3,
+   "status": 404,
+   "length": 9,
+   "words": 1,
+   "lines": 1,
+   "content-type": "text/plain",
+   "redirectlocation": "",
+   "url": "https://api.shoplab.test/api/payments/",
+   "duration": 1000000,
+   "host": "api.shoplab.test"
+  }
+ ],
+ "config": {
+  "method": "GET",
+  "url": "https://api.shoplab.test/api/FUZZ",
+  "headers": {
+   "Authorization": "Bearer FAKE-EXAMPLE-FFUF-TOKEN"
+  }
+ }
+}

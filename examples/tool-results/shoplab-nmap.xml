@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nmaprun scanner="nmap" args="(synthetic)" version="7.95">
+<host><status state="up"/><address addr="192.0.2.10" addrtype="ipv4"/><hostnames><hostname name="shop.shoplab.test" type="user"/></hostnames>
+<ports>
+<port protocol="tcp" portid="443"><state state="open"/><service name="http" product="nginx" version="1.27" tunnel="ssl"/></port>
+<port protocol="tcp" portid="8443"><state state="open"/><service name="http" product="Jetty" tunnel="ssl"/></port>
+<port protocol="tcp" portid="22"><state state="filtered"/><service name="ssh"/></port>
+</ports></host>
+</nmaprun>

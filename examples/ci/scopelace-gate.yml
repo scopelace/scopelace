@@ -1,0 +1,49 @@
+# Copy to .github/workflows/scopelace-gate.yml in the repository of the app
+# you test. It runs on a self-hosted runner on the computer where ScopeLace
+# runs, because ScopeLace only listens on that computer (127.0.0.1) and is
+# never exposed to the internet or to GitHub's own runners.
+#
+# Set up once:
+#   1. In ScopeLace: Settings → Command line → make a key for the program.
+#   2. In GitHub: Settings → Secrets and variables → Actions → New secret
+#      SCOPELACE_KEY with that key.
+#   3. Add a self-hosted runner on the ScopeLace computer (Settings → Actions
+#      → Runners) with the label "scopelace", and keep ScopeLace running there.
+#   4. Set SCOPELACE_CLI below to where scopelace.mjs is on that computer.
+#
+# What it does: runs your tests, sends their JUnit results to ScopeLace as
+# test-case results, then fails the build while the release gate says no-go
+# (open defects at or above the gate's severity, regressions, a suite that
+# did not run or pass). The release decision itself is still signed by a
+# person in ScopeLace → Test runs.
+
+name: ScopeLace release gate
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  gate:
+    runs-on: [self-hosted, scopelace]
+    env:
+      SCOPELACE_KEY: ${{ secrets.SCOPELACE_KEY }}
+      SCOPELACE_CLI: ~/scopelace/scripts/scopelace.mjs
+    steps:
+      - uses: actions/checkout@v4
+
+      # Your own tests, writing JUnit XML (most runners can: Jest, pytest,
+      # Playwright, JUnit, Newman with --reporters junit, …).
+      - run: npm ci && npx playwright test --reporter=junit > results.xml
+
+      - name: Send the results to ScopeLace
+        if: always()
+        run: node "$SCOPELACE_CLI" results results.xml
+
+      - name: Release gate
+        run: node "$SCOPELACE_CLI" gate --suite smoke --fail
+
+      # Optional: no confirmed security finding may still answer as before.
+      - name: Retest findings
+        run: node "$SCOPELACE_CLI" retest --fail-on-open

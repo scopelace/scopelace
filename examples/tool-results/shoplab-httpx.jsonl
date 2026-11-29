@@ -1,0 +1,3 @@
+{"timestamp": "2026-11-20T08:59:00.000Z", "url": "https://shop.shoplab.test", "input": "shop.shoplab.test", "title": "ShopLab", "webserver": "synthetic", "content_type": "text/html", "method": "GET", "status_code": 200, "tech": ["React"]}
+{"timestamp": "2026-11-20T08:59:01.000Z", "url": "https://api.shoplab.test/api/health", "input": "api.shoplab.test", "content_type": "application/json", "method": "GET", "status_code": 200}
+{"timestamp": "2026-11-20T08:59:02.000Z", "url": "https://cdn.thirdparty.test", "input": "cdn.thirdparty.test", "method": "GET", "status_code": 403}

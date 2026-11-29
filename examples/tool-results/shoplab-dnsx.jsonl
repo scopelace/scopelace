@@ -1,0 +1,2 @@
+{"host": "shop.shoplab.test", "resolver": ["192.0.2.53:53"], "a": ["192.0.2.10"], "status_code": "NOERROR", "timestamp": "2026-11-20T09:00:00Z"}
+{"host": "api.shoplab.test", "resolver": ["192.0.2.53:53"], "cname": ["shoplab-api.cdn.example"], "status_code": "NXDOMAIN", "timestamp": "2026-11-20T09:00:01Z"}

@@ -1,0 +1,179 @@
+openapi: 3.0.3
+info:
+  title: TeamBoard API (synthetic example)
+  version: "1.0"
+  description: >-
+    The contract TeamBoard's developers meant to ship. Import it into the
+    TeamBoard lab and open Traffic → Contract: the user endpoints return a
+    field this document does not allow (apiKey), one of the lab's planted
+    bugs, found here by comparing answers with the contract.
+servers:
+  - url: http://127.0.0.1:4200
+components:
+  schemas:
+    User:
+      type: object
+      additionalProperties: false
+      required: [id, email, name]
+      properties:
+        id: { type: string }
+        email: { type: string }
+        name: { type: string }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    Task:
+      type: object
+      additionalProperties: false
+      required: [id, projectId, workspaceId, title, status]
+      properties:
+        id: { type: integer }
+        projectId: { type: string }
+        workspaceId: { type: string }
+        title: { type: string }
+        status: { type: string, enum: [todo, doing, done] }
+        assignee: { type: string, nullable: true }
+    Project:
+      type: object
+      required: [id, workspaceId, name]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        name: { type: string }
+  responses:
+    Error:
+      description: An error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+paths:
+  /api/login:
+    post:
+      summary: Log in
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, user]
+                properties:
+                  token: { type: string }
+                  user: { $ref: '#/components/schemas/User' }
+        "401": { $ref: '#/components/responses/Error' }
+  /api/me:
+    get:
+      summary: The signed-in user
+      responses:
+        "200":
+          description: The user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        "401": { $ref: '#/components/responses/Error' }
+  /api/users/{id}:
+    get:
+      summary: Another user's public profile
+      responses:
+        "200":
+          description: The user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        "404": { $ref: '#/components/responses/Error' }
+  /api/workspaces:
+    get:
+      summary: Your workspaces
+      responses:
+        "200":
+          description: Workspaces with your role
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, name, role]
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
+                    plan: { type: string, enum: [free, team] }
+                    role: { type: string, enum: [owner, admin, member, viewer] }
+  /api/workspaces/{id}/projects:
+    get:
+      summary: Projects of a workspace you belong to
+      responses:
+        "200":
+          description: Projects
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Project' } }
+        "404": { $ref: '#/components/responses/Error' }
+  /api/workspaces/{id}/tasks:
+    get:
+      summary: Tasks of a workspace you belong to
+      responses:
+        "200":
+          description: Tasks
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Task' } }
+        "404": { $ref: '#/components/responses/Error' }
+    post:
+      summary: Add a task (member or above)
+      responses:
+        "201":
+          description: The new task
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Task' }
+        "400": { $ref: '#/components/responses/Error' }
+        "403": { $ref: '#/components/responses/Error' }
+  /api/workspaces/{id}/tasks/{taskId}:
+    get:
+      summary: One task
+      responses:
+        "200":
+          description: The task
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Task' }
+        "404": { $ref: '#/components/responses/Error' }
+  /api/workspaces/{id}/members:
+    get:
+      summary: Members of a workspace
+      responses:
+        "200":
+          description: Members with their role
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [id, name, role]
+                  properties:
+                    id: { type: string }
+                    email: { type: string }
+                    name: { type: string }
+                    role: { type: string, enum: [owner, admin, member, viewer] }
+  /api/workspaces/{id}/export:
+    get:
+      summary: Export a workspace (admin or above)
+      responses:
+        "200":
+          description: Everything in the workspace
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [workspace, projects, tasks]
+                properties:
+                  workspace: { type: object }
+                  projects: { type: array, items: { $ref: '#/components/schemas/Project' } }
+                  tasks: { type: array, items: { $ref: '#/components/schemas/Task' } }
+        "403": { $ref: '#/components/responses/Error' }

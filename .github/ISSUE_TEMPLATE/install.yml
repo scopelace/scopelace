@@ -1,0 +1,89 @@
+name: Installation problem
+description: ScopeLace will not install, build or start on your computer
+labels: [install]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Sorry it did not work. With the details below it can usually be fixed quickly.
+        **Never paste tokens, passwords or real target hosts.** The outputs asked for here do not contain any, but check before you post.
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Ubuntu or Debian
+        - Fedora, Arch or another Linux
+        - Windows 11
+        - Windows 10
+        - Windows on ARM
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: System version
+      placeholder: macOS 15.6 / Ubuntu 24.04 / Windows 11 24H2
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How you installed it
+      options:
+        - One-line installer (install.sh or install.ps1)
+        - Release bundle downloaded by hand
+        - From source with the setup script (setup.sh or setup.ps1)
+        - From source by hand (pnpm install, pnpm build)
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where it stopped
+      options:
+        - Download or checksum
+        - Installing Node.js, Git or pnpm
+        - pnpm install (dependencies)
+        - pnpm build
+        - Preflight check
+        - Starting (pnpm start or scopelace)
+        - It starts, but the page does not open in the browser
+        - Sign-in or creating the account
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Tool versions
+      description: "Paste what these print: `node -v`, `pnpm -v`, `git --version` (skip the ones not installed)."
+      render: text
+  - type: textarea
+    id: output
+    attributes:
+      label: What the setup script or the start command printed
+      description: The last 40 lines are usually enough. On Windows, say whether you used PowerShell or cmd.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: preflight
+    attributes:
+      label: Output of `pnpm preflight`
+      description: Run it in the ScopeLace folder. It only checks and changes nothing. Skip it if pnpm is not installed yet.
+      render: text
+  - type: textarea
+    id: details
+    attributes:
+      label: System details (if ScopeLace starts)
+      description: Help → Report a problem → Copy system details, then paste here. Addresses and tokens are already removed.
+      render: text
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you already tried
+      placeholder: A new terminal, another port (SCOPELACE_PORT=8766), running as a normal user …

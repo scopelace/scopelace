@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "lab": "filehub",
+  "description": "Planted bugs in FileHub (file handling). Spoilers: open only after trying the lab.",
+  "bugs": [
+    {
+      "id": "FH-1",
+      "title": "Path traversal in downloads reads other users' files and the server config",
+      "class": "file",
+      "severity": "critical",
+      "method": "GET",
+      "pathTemplate": "/api/files/download",
+      "keywords": ["path traversal", "directory traversal", "../", "lfi", "download", "name"],
+      "hint": "The name is a path. Where does ../ lead?"
+    },
+    {
+      "id": "FH-2",
+      "title": "Uploaded files are served with the uploader's content type (stored XSS)",
+      "class": "file",
+      "severity": "high",
+      "method": "GET",
+      "pathTemplate": "/api/files/{id}/content",
+      "keywords": ["content type", "upload", "xss", "html", "svg", "mime", "nosniff", "inline"],
+      "hint": "The extension is checked. Is the type?"
+    },
+    {
+      "id": "FH-3",
+      "title": "Share links are predictable (base64 of the file ID)",
+      "class": "access-control",
+      "severity": "high",
+      "method": "GET",
+      "pathTemplate": "/s/{token}",
+      "keywords": ["share", "link", "token", "predictable", "base64", "guess"],
+      "hint": "Decode a share token."
+    },
+    {
+      "id": "FH-4",
+      "title": "Any user can delete any file (IDOR)",
+      "class": "access-control",
+      "severity": "high",
+      "method": "DELETE",
+      "pathTemplate": "/api/files/{id}",
+      "keywords": ["idor", "delete", "owner", "authorization", "another user", "bola"],
+      "hint": "Reading another user's file is refused. Deleting it?"
+    },
+    {
+      "id": "FH-5",
+      "title": "Signed download links can be extended (expiry not signed)",
+      "class": "access-control",
+      "severity": "medium",
+      "method": "GET",
+      "pathTemplate": "/api/signed/{id}",
+      "keywords": ["signed url", "expiry", "exp", "signature", "hmac", "tamper"],
+      "hint": "Which parts of the link does the signature cover?"
+    },
+    {
+      "id": "FH-6",
+      "title": "Storage quota trusts the size the client declares",
+      "class": "business-logic",
+      "severity": "medium",
+      "method": "POST",
+      "pathTemplate": "/api/files",
+      "keywords": ["quota", "size", "limit", "declared", "client", "upload"],
+      "hint": "Who measures the file?"
+    }
+  ],
+  "endpoints": [
+    "GET /",
+    "POST /api/login",
+    "GET /api/me",
+    "GET /api/quota",
+    "GET /api/files",
+    "POST /api/files",
+    "GET /api/files/download",
+    "GET /api/files/{id}",
+    "GET /api/files/{id}/content",
+    "DELETE /api/files/{id}",
+    "POST /api/files/{id}/share",
+    "POST /api/files/{id}/signed-url",
+    "GET /s/{token}",
+    "GET /api/signed/{id}"
+  ]
+}

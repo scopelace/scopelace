@@ -1,0 +1,26 @@
+<?xml version="1.0" ?>
+<NessusClientData_v2>
+<Report name="ShopLab web" xmlns:cm="http://www.nessus.org/cm">
+<ReportHost name="127.0.0.1"><HostProperties>
+<tag name="HOST_START">Mon Nov 17 10:00:00 2026</tag>
+<tag name="host-fqdn">api.shoplab.test</tag>
+</HostProperties>
+<ReportItem port="443" svc_name="www" protocol="tcp" severity="2" pluginID="142960" pluginName="HSTS Missing From HTTPS Server (RFC 6797)" pluginFamily="Web Servers">
+<synopsis>The remote web server is not enforcing HSTS.</synopsis>
+<description>The remote web server is not enforcing HSTS, as defined by RFC 6797.</description>
+<plugin_output>The remote HTTPS server does not send the HTTP "Strict-Transport-Security" header.</plugin_output>
+</ReportItem>
+<ReportItem port="443" svc_name="www" protocol="tcp" severity="3" pluginID="100464" pluginName="Apache 2.4.x &lt; 2.4.58 Multiple Vulnerabilities" pluginFamily="Web Servers">
+<synopsis>The remote web server is affected by multiple vulnerabilities.</synopsis>
+<cve>CVE-2023-31122</cve>
+<cve>CVE-2023-43622</cve>
+</ReportItem>
+<ReportItem port="22" svc_name="ssh" protocol="tcp" severity="2" pluginID="90317" pluginName="SSH Weak Algorithms Supported" pluginFamily="Misc.">
+<synopsis>Not a web check: left out.</synopsis>
+</ReportItem>
+<ReportItem port="443" svc_name="www" protocol="tcp" severity="0" pluginID="10107" pluginName="HTTP Server Type and Version" pluginFamily="Web Servers">
+<synopsis>Informational: left out.</synopsis>
+</ReportItem>
+</ReportHost>
+</Report>
+</NessusClientData_v2>

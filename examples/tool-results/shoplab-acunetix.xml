@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScanGroup ExportedOn="17/11/2026, 10:05:00">
+  <Scan>
+    <Name><![CDATA[ShopLab]]></Name>
+    <StartURL><![CDATA[https://shop.shoplab.test/]]></StartURL>
+    <StartTime><![CDATA[2026-11-17T10:00:00Z]]></StartTime>
+    <ReportItems>
+      <ReportItem id="0" color="red">
+        <Name><![CDATA[SQL injection]]></Name>
+        <ModuleName><![CDATA[Sql_Injection]]></ModuleName>
+        <Details><![CDATA[URL encoded GET input <b>id</b> was set to <b>1'"</b>]]></Details>
+        <Affects><![CDATA[/products]]></Affects>
+        <Parameter><![CDATA[id]]></Parameter>
+        <Severity><![CDATA[high]]></Severity>
+        <Type><![CDATA[validation]]></Type>
+        <Description><![CDATA[<p>SQL injection may be possible.</p>]]></Description>
+        <TechnicalDetails>
+          <Request><![CDATA[GET /products?id=1'%22 HTTP/1.1
+Host: shop.shoplab.test
+Cookie: sid=FAKE-acunetix-cookie-EXAMPLE
+
+]]></Request>
+          <Response><![CDATA[HTTP/1.1 500 Internal Server Error
+Content-Type: text/html
+
+You have an error in your SQL syntax]]></Response>
+        </TechnicalDetails>
+        <CWEList><CWE id="89"><![CDATA[CWE-89]]></CWE></CWEList>
+      </ReportItem>
+      <ReportItem id="1" color="blue">
+        <Name><![CDATA[Clickjacking: X-Frame-Options header]]></Name>
+        <ModuleName><![CDATA[Scripting (Clickjacking_X_Frame_Options.script)]]></ModuleName>
+        <Affects><![CDATA[Web Server]]></Affects>
+        <Severity><![CDATA[low]]></Severity>
+        <Description><![CDATA[Clickjacking is a malicious technique.]]></Description>
+      </ReportItem>
+    </ReportItems>
+  </Scan>
+</ScanGroup>

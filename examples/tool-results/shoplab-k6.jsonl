@@ -1,0 +1,4 @@
+{"type":"Metric","data":{"name":"http_req_duration","type":"trend","contains":"time","thresholds":["p(95)<500"],"submetrics":null},"metric":"http_req_duration"}
+{"type":"Point","data":{"time":"2026-11-25T10:00:00.120Z","value":38.5,"tags":{"expected_response":"true","group":"","method":"GET","name":"https://shop.shoplab.test/api/products","proto":"HTTP/1.1","scenario":"default","status":"200","url":"https://shop.shoplab.test/api/products"}},"metric":"http_req_duration"}
+{"type":"Point","data":{"time":"2026-11-25T10:00:00.120Z","value":1,"tags":{"method":"GET","status":"200","url":"https://shop.shoplab.test/api/products"}},"metric":"http_reqs"}
+{"type":"Point","data":{"time":"2026-11-25T10:00:01.400Z","value":1210.2,"tags":{"expected_response":"true","method":"GET","name":"orders","status":"200","url":"https://shop.shoplab.test/api/orders/1001"}},"metric":"http_req_duration"}

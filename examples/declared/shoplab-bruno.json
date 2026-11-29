@@ -1,0 +1,10 @@
+{
+  "name": "Shoplab",
+  "version": "1",
+  "items": [
+    { "type": "folder", "name": "Orders", "items": [
+      { "type": "http-request", "name": "Get order", "seq": 1, "request": { "method": "GET", "url": "{{baseUrl}}/api/orders/1001", "headers": [] } }
+    ] },
+    { "type": "http-request", "name": "Login", "seq": 2, "request": { "method": "POST", "url": "https://shop.shoplab.test/api/login?next=/", "headers": [] } }
+  ]
+}

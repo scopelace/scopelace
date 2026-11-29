@@ -1,0 +1,12 @@
+{
+  "name": "@scopelace/lab-filehub",
+  "version": "0.14.0",
+  "private": true,
+  "description": "FileHub: deliberately vulnerable file sharing app (file handling) for ScopeLace labs. Never deploy publicly.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test \"test/*.test.mjs\""
+  }
+}

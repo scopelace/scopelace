@@ -1,0 +1,21 @@
+ScopeLace
+Copyright 2026 dionissh and MalisaSadiku (the ScopeLace maintainers)
+
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU Affero General Public License, version 3 only, as
+published by the Free Software Foundation (see LICENSE). It comes with
+ABSOLUTELY NO WARRANTY.
+
+If you run a modified version for others over a network, the AGPL asks you to
+offer them its source. For use under other terms (a commercial licence),
+contact the maintainer through the project's repository.
+
+It includes third-party open-source packages, each under its own license;
+the list is in THIRD_PARTY_NOTICES.md, and the full list with versions is in the SBOM (scopelace.spdx.json) attached to
+every release, and in pnpm-lock.yaml.
+
+ScopeLace is independent. It is not affiliated with or endorsed by the
+products it works with or names (Caido, Burp Suite, OWASP ZAP, Ollama,
+LM Studio, Claude and Claude Code, ProjectDiscovery, nmap, Semgrep, Prowler,
+ScoutSuite, Trivy, Checkov, KICS and others); their names are trademarks of
+their owners. No third-party tool and no AI model is included in ScopeLace.

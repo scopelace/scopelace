@@ -1,0 +1,12 @@
+{
+ "https://api.shoplab.test/api/orders": {
+  "headers": {
+   "Cookie": "session=FAKE-EXAMPLE"
+  },
+  "method": "GET",
+  "params": [
+   "debug",
+   "user_id"
+  ]
+ }
+}

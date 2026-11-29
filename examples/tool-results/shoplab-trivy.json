@@ -1,0 +1,11 @@
+{
+  "SchemaVersion": 2,
+  "ArtifactName": "labs/shoplab",
+  "ArtifactType": "filesystem",
+  "Results": [
+    { "Target": "package-lock.json", "Class": "lang-pkgs", "Type": "npm",
+      "Vulnerabilities": [ { "VulnerabilityID": "CVE-2021-23337", "PkgName": "lodash", "InstalledVersion": "4.17.20", "FixedVersion": "4.17.21", "Severity": "HIGH", "Title": "Command injection via template", "PrimaryURL": "https://advisories.example/CVE-2021-23337" } ] },
+    { "Target": "Dockerfile", "Class": "config", "Type": "dockerfile",
+      "Misconfigurations": [ { "ID": "DS002", "Title": "Image user should not be 'root'", "Severity": "HIGH", "Status": "FAIL", "Message": "Specify at least 1 USER command", "Resolution": "Add 'USER <non root user name>' line to the Dockerfile" } ] }
+  ]
+}

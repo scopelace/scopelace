@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "filehub-live",
+  "name": "FileHub live (127.0.0.1:4500)",
+  "authorization": {
+    "source": "Own lab: FileHub is a deliberately vulnerable demo app running on this machine",
+    "confirmedBy": "project-owner",
+    "confirmedAt": "2026-11-20",
+    "allowsActiveTesting": true
+  },
+  "rules": [
+    { "kind": "include", "host": "127.0.0.1", "schemes": ["http"], "ports": [4500] },
+    { "kind": "exclude", "host": "127.0.0.1", "paths": ["/api/__lab/"], "note": "Lab controls are not part of the target" }
+  ],
+  "killSwitch": false
+}

@@ -1,0 +1,4 @@
+[
+{ "ip": "203.0.113.10", "timestamp": "1763719200", "ports": [ {"port": 443, "proto": "tcp", "status": "open", "reason": "syn-ack", "ttl": 64} ] },
+{ "ip": "203.0.113.10", "timestamp": "1763719201", "ports": [ {"port": 8443, "proto": "tcp", "status": "open", "reason": "syn-ack", "ttl": 64} ] }
+]

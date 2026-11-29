@@ -1,0 +1,62 @@
+name: Bug report
+description: Something in ScopeLace does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **A security problem in ScopeLace itself?** Do not open an issue: follow SECURITY.md.
+        **Never paste real traffic, hosts, tokens or screenshots of a real target.** Describe them, or reproduce on a lab (ShopLab, TeamBoard, GraphLab, WalletLab, FileHub).
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "Settings & Logs → About this install, or the first line of `pnpm preflight`"
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: [macOS (Apple Silicon), macOS (Intel), Linux, Windows]
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installed from
+      options: [Release bundle, Source (pnpm start), Source (dev mode)]
+  - type: input
+    id: page
+    attributes:
+      label: Page or feature
+      placeholder: API Map, Import → Caido live sync, Report …
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did
+      description: Steps on a lab or with synthetic data, if you can.
+      placeholder: |
+        1. Load the ShopLab pre-recorded session
+        2. Open …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what you saw
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Errors
+      description: From the terminal running `pnpm start`, or Settings & Logs. Check they contain no secrets.
+      render: text
+  - type: textarea
+    id: details
+    attributes:
+      label: System details
+      description: Help → Report a problem → Copy system details, then paste here. It has the version, system, browser, background services and the last server errors, with addresses and tokens removed.
+      render: text

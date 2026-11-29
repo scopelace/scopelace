@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "lab": "graphlab",
+  "description": "Planted bugs in GraphLab (GraphQL). Spoilers: open only after trying the lab.",
+  "bugs": [
+    {
+      "id": "GL-1",
+      "title": "Introspection is enabled in production",
+      "class": "exposure",
+      "severity": "low",
+      "method": "POST",
+      "pathTemplate": "/graphql#query.introspection",
+      "keywords": ["introspection", "__schema", "schema", "exposure", "disclosure"],
+      "hint": "Ask the API to describe itself."
+    },
+    {
+      "id": "GL-2",
+      "title": "IDOR: any signed-in user reads any invoice",
+      "class": "access-control",
+      "severity": "high",
+      "method": "POST",
+      "pathTemplate": "/graphql#query.invoice",
+      "keywords": ["idor", "bola", "invoice", "another user", "object", "authorization", "access control"],
+      "hint": "Invoice IDs look guessable. Whose invoice can you read?"
+    },
+    {
+      "id": "GL-3",
+      "title": "Email and API token leak through post.author (field-level authorization)",
+      "class": "exposure",
+      "severity": "high",
+      "method": "POST",
+      "pathTemplate": "/graphql#query.post",
+      "keywords": ["field", "author", "apitoken", "email", "nested", "exposure", "authorization", "leak"],
+      "hint": "user(id) hides private fields. Is there another way to reach a User?"
+    },
+    {
+      "id": "GL-4",
+      "title": "Any author can change any role, including their own to ADMIN",
+      "class": "access-control",
+      "severity": "critical",
+      "method": "POST",
+      "pathTemplate": "/graphql#mutation.setUserRole",
+      "keywords": ["role", "admin", "privilege", "escalation", "mutation", "authorization"],
+      "hint": "Introspection lists a mutation the app never calls."
+    },
+    {
+      "id": "GL-5",
+      "title": "Aliases bypass the login rate limit",
+      "class": "auth",
+      "severity": "medium",
+      "method": "POST",
+      "pathTemplate": "/graphql#mutation.login",
+      "keywords": ["alias", "batch", "brute force", "rate limit", "login", "password"],
+      "hint": "The limit counts requests. How many logins fit in one request?"
+    },
+    {
+      "id": "GL-6",
+      "title": "Errors reveal the SQL query and an internal host",
+      "class": "exposure",
+      "severity": "low",
+      "method": "POST",
+      "pathTemplate": "/graphql#query.search",
+      "keywords": ["error", "sql", "stack", "verbose", "internal", "debug", "disclosure"],
+      "hint": "What does search say when you give it a quote?"
+    }
+  ],
+  "endpoints": [
+    "GET /",
+    "POST /graphql#query.introspection",
+    "POST /graphql#query.me",
+    "POST /graphql#query.user",
+    "POST /graphql#query.post",
+    "POST /graphql#query.posts",
+    "POST /graphql#query.invoice",
+    "POST /graphql#query.myInvoices",
+    "POST /graphql#query.search",
+    "POST /graphql#mutation.login",
+    "POST /graphql#mutation.createPost",
+    "POST /graphql#mutation.updatePost",
+    "POST /graphql#mutation.deletePost",
+    "POST /graphql#mutation.setUserRole"
+  ]
+}

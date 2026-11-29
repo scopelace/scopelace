@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs><mask id="weave"><rect width="24" height="24" fill="white"/><path d="M7.6 15C11 15 13 9 16.4 9" fill="none" stroke="black" stroke-width="3.6" stroke-linecap="round"/></mask></defs>
+  <rect width="64" height="64" rx="14" fill="#ffffff"/>
+  <g transform="translate(6.5 6.5) scale(2.125)">
+    <g fill="none" stroke="#0f1b2d" stroke-linecap="round">
+      <circle cx="12" cy="12" r="9" stroke-width="1.7"/>
+      <path d="M12 .9V3.5M12 20.5V23.1M.9 12H3.5M20.5 12H23.1" stroke-width="1.8"/>
+      <path d="M7.6 9C11 9 13 15 16.4 15" stroke-width="1.45" mask="url(#weave)"/>
+      <path d="M7.6 15C11 15 13 9 16.4 9" stroke-width="1.45"/>
+    </g>
+    <g fill="#0f1b2d"><circle cx="7.6" cy="9" r="1.6"/><circle cx="7.6" cy="15" r="1.6"/><circle cx="16.4" cy="15" r="1.6"/></g>
+    <circle cx="16.4" cy="9" r="2.05" fill="#0a7f99"/>
+  </g>
+</svg>

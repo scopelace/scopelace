@@ -1,0 +1,2 @@
+{"url":"https://api.shoplab.test/","final_url":"https://api.shoplab.test/","response_code":200,"title":"ShopLab","technologies":[{"value":"Express"}],"filename":"https---api.shoplab.test.jpeg","probed_at":"2026-11-21T10:00:00Z"}
+{"url":"https://admin.shoplab.test/","final_url":"https://admin.shoplab.test/login","response_code":200,"title":"Admin sign in","technologies":[],"filename":"https---admin.shoplab.test.jpeg","probed_at":"2026-11-21T10:00:02Z"}

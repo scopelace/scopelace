@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "shoplab-local",
+  "name": "ShopLab (local demo app)",
+  "authorization": {
+    "source": "Own lab: ShopLab is a deliberately vulnerable demo app running on this machine",
+    "confirmedBy": "project-owner",
+    "confirmedAt": "2026-11-19",
+    "allowsActiveTesting": false
+  },
+  "rules": [
+    { "kind": "include", "host": "shop.shoplab.test", "schemes": ["https"] },
+    { "kind": "include", "host": "api.shoplab.test", "paths": ["/api/"], "schemes": ["https"] },
+    { "kind": "exclude", "host": "admin.shoplab.test", "note": "Admin panel is out of scope" },
+    { "kind": "exclude", "host": "api.shoplab.test", "paths": ["/api/payments/"], "note": "Payment provider callbacks are out of scope" }
+  ],
+  "killSwitch": false
+}

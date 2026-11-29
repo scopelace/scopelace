@@ -1,0 +1,13 @@
+[
+ {
+  "Description": "Generic API key",
+  "StartLine": 7,
+  "EndLine": 7,
+  "Match": "apiKey = 'FAKE-EXAMPLE-0123456789abcdef'",
+  "Secret": "FAKE-EXAMPLE-0123456789abcdef",
+  "File": "labs/shoplab/src/config.js",
+  "Commit": "0000000000000000000000000000000000000000",
+  "RuleID": "generic-api-key",
+  "Fingerprint": "labs/shoplab/src/config.js:generic-api-key:7"
+ }
+]

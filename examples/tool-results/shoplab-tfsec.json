@@ -1,0 +1,26 @@
+{
+ "results": [
+  {
+   "rule_id": "LAB-0107",
+   "long_id": "lab-net-open-ingress",
+   "rule_description": "A network rule lets in traffic from anywhere.",
+   "rule_provider": "aws",
+   "rule_service": "ec2",
+   "impact": "The port can be reached from the internet",
+   "resolution": "Allow only the addresses that need access",
+   "links": [
+    "https://docs.example/tfsec/no-public-ingress-sgr"
+   ],
+   "description": "The rule allows traffic from the public internet.",
+   "severity": "CRITICAL",
+   "warning": false,
+   "status": 0,
+   "resource": "aws_security_group.web",
+   "location": {
+    "filename": "/infra/shoplab/main.tf",
+    "start_line": 12,
+    "end_line": 12
+   }
+  }
+ ]
+}

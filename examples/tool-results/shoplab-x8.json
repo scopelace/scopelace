@@ -1,0 +1,18 @@
+[
+ {
+  "method": "GET",
+  "url": "https://api.shoplab.test/api/profile",
+  "status": 200,
+  "size": 512,
+  "found_params": [
+   {
+    "name": "admin",
+    "value": null,
+    "status": 200,
+    "size": 530,
+    "reason_kind": "Text"
+   }
+  ],
+  "injection_place": "Path"
+ }
+]

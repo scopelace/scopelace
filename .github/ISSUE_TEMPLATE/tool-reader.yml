@@ -1,0 +1,37 @@
+name: Tool reader request
+description: Ask for ScopeLace to read the output of another security tool
+labels: [tool-reader]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A tool reader imports a tool's result file (it never runs the tool). If you want to build it yourself, CONTRIBUTING.md has the steps.
+        You can also read most JSON, CSV or line output today with a reader of your own: Settings & Logs → Tool Readers → New reader.
+  - type: input
+    id: tool
+    attributes:
+      label: Tool and version
+      placeholder: "gau 2.2.4"
+    validations:
+      required: true
+  - type: input
+    id: option
+    attributes:
+      label: Output option
+      description: The flag that writes the file ScopeLace should read.
+      placeholder: "--json -o out.jsonl"
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Sample output (synthetic)
+      description: A few lines in the real format, with hosts changed to *.example.test and no real secrets.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What ScopeLace should make of it
+      description: Traffic (observed URLs), findings, or leads (hosts, services, parameters, code)?

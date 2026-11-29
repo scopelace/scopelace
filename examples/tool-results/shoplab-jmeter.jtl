@@ -1,0 +1,4 @@
+timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect
+1764064800000,42,GET /api/products,200,OK,Shop 1-1,text,true,,812,140,1,1,https://shop.shoplab.test/api/products,40,0,2
+1764064800100,2310,GET /api/orders/{id},200,OK,Shop 1-1,text,true,,402,160,1,1,https://shop.shoplab.test/api/orders/1001,2300,0,1
+1764064800200,15,"POST /api/login",401,Unauthorized,Shop 1-2,text,false,"Response code was 401",120,210,2,2,https://shop.shoplab.test/api/login,14,0,1

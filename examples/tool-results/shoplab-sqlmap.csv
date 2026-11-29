@@ -1,0 +1,3 @@
+Target URL,Place,Parameter,Technique(s),Note(s)
+https://shop.shoplab.test/api/products?search=a,GET,search,BT,
+https://shop.shoplab.test/api/login,POST,email,T,"time-based, slow"

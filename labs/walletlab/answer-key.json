@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "lab": "walletlab",
+  "description": "Planted bugs in WalletLab (business logic). Spoilers: open only after trying the lab.",
+  "bugs": [
+    {
+      "id": "WL-1",
+      "title": "Negative transfer amount takes money from the recipient",
+      "class": "business-logic",
+      "severity": "critical",
+      "method": "POST",
+      "pathTemplate": "/api/transfers",
+      "keywords": ["negative", "amount", "transfer", "steal", "sign", "business logic"],
+      "hint": "Amounts are checked against the balance. In which direction?"
+    },
+    {
+      "id": "WL-2",
+      "title": "Race condition: parallel withdrawals overdraw the balance",
+      "class": "business-logic",
+      "severity": "high",
+      "method": "POST",
+      "pathTemplate": "/api/withdrawals",
+      "keywords": ["race", "concurrent", "parallel", "double spend", "toctou", "overdraw"],
+      "hint": "Withdrawals are slow. What if several arrive at once?"
+    },
+    {
+      "id": "WL-3",
+      "title": "Rounding on currency exchange creates money",
+      "class": "business-logic",
+      "severity": "medium",
+      "method": "POST",
+      "pathTemplate": "/api/exchange",
+      "keywords": ["rounding", "exchange", "cent", "currency", "precision", "loop"],
+      "hint": "Try the smallest amount there is, back and forth."
+    },
+    {
+      "id": "WL-4",
+      "title": "A voucher can be redeemed again in other letter cases",
+      "class": "business-logic",
+      "severity": "medium",
+      "method": "POST",
+      "pathTemplate": "/api/vouchers/redeem",
+      "keywords": ["voucher", "case", "normalization", "reuse", "redeem", "coupon"],
+      "hint": "Is welcome5 the same code as WELCOME5?"
+    },
+    {
+      "id": "WL-5",
+      "title": "Self-referral pays both bonuses to the same user",
+      "class": "business-logic",
+      "severity": "low",
+      "method": "POST",
+      "pathTemplate": "/api/referrals/claim",
+      "keywords": ["referral", "self", "own code", "bonus", "invite"],
+      "hint": "Whose referral code can you use?"
+    },
+    {
+      "id": "WL-6",
+      "title": "The client decides the price of a plan",
+      "class": "business-logic",
+      "severity": "high",
+      "method": "POST",
+      "pathTemplate": "/api/subscriptions",
+      "keywords": ["price", "client", "tamper", "parameter", "plan", "subscription", "trust"],
+      "hint": "Look at what the page sends when you buy Pro."
+    }
+  ],
+  "endpoints": [
+    "GET /",
+    "POST /api/login",
+    "GET /api/me",
+    "GET /api/wallet",
+    "GET /api/transactions",
+    "GET /api/transactions/{id}",
+    "POST /api/transfers",
+    "POST /api/withdrawals",
+    "POST /api/exchange",
+    "POST /api/vouchers/redeem",
+    "POST /api/referrals/claim",
+    "GET /api/plans",
+    "POST /api/subscriptions"
+  ]
+}

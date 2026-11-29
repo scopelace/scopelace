@@ -1,0 +1,1 @@
+{"SourceMetadata": {"Data": {"Filesystem": {"file": "labs/shoplab/public/app.js", "line": 12}}}, "SourceID": 1, "SourceType": 15, "SourceName": "trufflehog - filesystem", "DetectorType": 2, "DetectorName": "AWS", "Verified": false, "Raw": "AKIAFAKEEXAMPLE00000", "Redacted": "AKIAFAKE...", "ExtraData": null}

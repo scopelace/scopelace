@@ -1,0 +1,23 @@
+[
+  {
+    "target": "https://api.shoplab.test/",
+    "http_status": 200,
+    "plugins": {
+      "Apache": {
+        "version": [
+          "2.4.58"
+        ]
+      },
+      "HTTPServer": {
+        "string": [
+          "Apache/2.4.58 (Ubuntu)"
+        ]
+      },
+      "jQuery": {
+        "version": [
+          "3.5.1"
+        ]
+      }
+    }
+  }
+]

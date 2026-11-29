@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "walletlab-live",
+  "name": "WalletLab live (127.0.0.1:4400)",
+  "authorization": {
+    "source": "Own lab: WalletLab is a deliberately vulnerable demo app running on this machine",
+    "confirmedBy": "project-owner",
+    "confirmedAt": "2026-11-20",
+    "allowsActiveTesting": true
+  },
+  "rules": [
+    { "kind": "include", "host": "127.0.0.1", "schemes": ["http"], "ports": [4400] },
+    { "kind": "exclude", "host": "127.0.0.1", "paths": ["/api/__lab/"], "note": "Lab controls are not part of the target" }
+  ],
+  "killSwitch": false
+}

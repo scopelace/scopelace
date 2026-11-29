@@ -1,0 +1,62 @@
+{
+ "data": {
+  "__schema": {
+   "queryType": {
+    "name": "Query"
+   },
+   "mutationType": {
+    "name": "Mutation"
+   },
+   "subscriptionType": null,
+   "types": [
+    {
+     "kind": "OBJECT",
+     "name": "Query",
+     "fields": [
+      {
+       "name": "product",
+       "args": [
+        {
+         "name": "id"
+        }
+       ],
+       "isDeprecated": false
+      },
+      {
+       "name": "me",
+       "args": [],
+       "isDeprecated": false
+      }
+     ]
+    },
+    {
+     "kind": "OBJECT",
+     "name": "Mutation",
+     "fields": [
+      {
+       "name": "addToCart",
+       "args": [
+        {
+         "name": "productId"
+        },
+        {
+         "name": "qty"
+        }
+       ],
+       "isDeprecated": false
+      },
+      {
+       "name": "deleteUser",
+       "args": [
+        {
+         "name": "id"
+        }
+       ],
+       "isDeprecated": false
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

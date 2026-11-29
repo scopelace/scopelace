@@ -1,0 +1,12 @@
+{
+  "name": "@scopelace/lab-graphlab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GraphLab: deliberately vulnerable GraphQL API for ScopeLace labs. Never deploy publicly.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test \"test/*.test.mjs\""
+  }
+}

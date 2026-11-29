@@ -1,0 +1,24 @@
+name: Idea or feature
+description: Suggest something that would help your research or teaching
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ScopeLace reads traffic and tool results, and never sends requests to targets. Ideas that keep to that fit best: see "What ScopeLace is not" in the README.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The research or teaching task, and where ScopeLace gets in the way or falls short today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Capture and import, Scope and safety, Maps, Testing workflow, Findings and reports, Watch rules, AI, Labs and learning, Teams, Install and platforms, Other]

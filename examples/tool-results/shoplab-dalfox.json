@@ -1,0 +1,15 @@
+[
+ {
+  "type": "V",
+  "inject_type": "inHTML-none(1)-URL",
+  "poc_type": "plain",
+  "method": "GET",
+  "data": "https://shop.shoplab.test/search?q=%3Csvg%2Fonload%3Dalert(1)%3E",
+  "param": "q",
+  "payload": "<svg/onload=alert(1)>",
+  "evidence": "48 line:  results for <svg/onload=alert(1)>",
+  "cwe": "CWE-79",
+  "severity": "High",
+  "message_str": "Triggered XSS Payload (found DOM Object): q=<svg/onload=alert(1)>"
+ }
+]

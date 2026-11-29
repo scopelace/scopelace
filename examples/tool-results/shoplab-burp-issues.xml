@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<issues burpVersion="2025.10" exportTime="Mon Nov 17 10:00:00 UTC 2026">
+  <issue>
+    <serialNumber>1001</serialNumber>
+    <type>2097920</type>
+    <name>Cross-site scripting (reflected)</name>
+    <host ip="127.0.0.1">https://api.shoplab.test</host>
+    <path><![CDATA[/api/products]]></path>
+    <location><![CDATA[/api/products [q URL parameter]]]></location>
+    <severity>High</severity>
+    <confidence>Firm</confidence>
+    <issueBackground><![CDATA[<p>Reflected cross-site scripting arises when data is copied into the response unsafely.</p>]]></issueBackground>
+    <issueDetail><![CDATA[The value of the <b>q</b> request parameter is copied into the HTML document as plain text between tags.]]></issueDetail>
+    <requestresponse>
+      <request method="GET" base64="true"><![CDATA[R0VUIC9hcGkvcHJvZHVjdHM/cT0lM0NzY3JpcHQlM0UgSFRUUC8xLjENCkhvc3Q6IGFwaS5zaG9wbGFiLnRlc3QNCkNvb2tpZTogc2Vzc2lvbj1GQUtFLWJ1cnAtc2Vzc2lvbi1FWEFNUExFDQoNCg==]]></request>
+      <response base64="true"><![CDATA[SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LVR5cGU6IHRleHQvaHRtbA0KDQo8cD48c2NyaXB0PjwvcD4=]]></response>
+      <responseRedirected>false</responseRedirected>
+    </requestresponse>
+  </issue>
+  <issue>
+    <serialNumber>1002</serialNumber>
+    <type>5245344</type>
+    <name>Strict transport security not enforced</name>
+    <host ip="127.0.0.1">https://shop.shoplab.test</host>
+    <path><![CDATA[/]]></path>
+    <location><![CDATA[/]]></location>
+    <severity>Low</severity>
+    <confidence>Certain</confidence>
+    <issueBackground><![CDATA[The application fails to prevent users from connecting to it over unencrypted connections.]]></issueBackground>
+  </issue>
+  <issue>
+    <serialNumber>1003</serialNumber>
+    <type>1</type>
+    <name>Something dismissed</name>
+    <host ip="127.0.0.1">https://shop.shoplab.test</host>
+    <path>/x</path>
+    <severity>False positive</severity>
+  </issue>
+</issues>

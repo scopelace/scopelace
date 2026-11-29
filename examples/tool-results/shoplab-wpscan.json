@@ -1,0 +1,39 @@
+{
+  "target_url": "https://blog.shoplab.test/",
+  "start_time": 1763719200,
+  "interesting_findings": [
+    {
+      "url": "https://blog.shoplab.test/xmlrpc.php",
+      "to_s": "XML-RPC seems to be enabled",
+      "type": "xmlrpc"
+    }
+  ],
+  "version": {
+    "number": "6.1",
+    "status": "insecure",
+    "vulnerabilities": [
+      {
+        "title": "Example core issue",
+        "references": {
+          "cve": [
+            "2026-0001"
+          ]
+        }
+      }
+    ]
+  },
+  "plugins": {
+    "contact-form": {
+      "version": {
+        "number": "1.2"
+      },
+      "outdated": true,
+      "vulnerabilities": [
+        {
+          "title": "Example plugin issue",
+          "references": {}
+        }
+      ]
+    }
+  }
+}

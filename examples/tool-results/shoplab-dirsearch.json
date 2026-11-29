@@ -1,0 +1,22 @@
+{
+  "info": {
+    "args": "dirsearch -u https://api.shoplab.test",
+    "time": "2026-11-21 10:00:00"
+  },
+  "results": [
+    {
+      "url": "https://api.shoplab.test/admin/",
+      "status": 403,
+      "content-length": 12,
+      "content-type": "text/html",
+      "redirect": ""
+    },
+    {
+      "url": "https://api.shoplab.test/backup.zip",
+      "status": 200,
+      "content-length": 2048,
+      "content-type": "application/zip",
+      "redirect": ""
+    }
+  ]
+}
