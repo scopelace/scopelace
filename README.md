@@ -145,7 +145,7 @@ The full model: [docs/threat-model.md](docs/threat-model.md).
 
 | Kind | Sources |
 | --- | --- |
-| Proxies and traffic | Caido, ZAP (live, read-only); Burp (extension: Proxy, Repeater, WebSockets); HAR with WebSocket frames, Burp XML, raw HTTP; the ScopeLace Recorder browser extension (Chrome, Firefox) |
+| Proxies and traffic | Caido, ZAP (live; ScopeLace reads from them and only ever adds a Replay tab when you press Open in Replay, never presses Send); Burp (extension: Proxy, Repeater, WebSockets); HAR with WebSocket frames, Burp XML, raw HTTP; the ScopeLace Recorder browser extension (Chrome, Firefox) |
 | Recon | subfinder, dnsx, Amass, httpx, naabu, masscan, nmap, WhatWeb, wafw00f, gowitness |
 | Content discovery | katana, ffuf, feroxbuster, dirsearch, Kiterunner; parameters from Arjun, x8 |
 | Scanners | nuclei, ZAP reports, Nikto, dalfox, WPScan, sqlmap, Burp Scanner issues, Acunetix, Nessus (web checks): all as findings to verify |

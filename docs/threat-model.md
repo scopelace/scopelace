@@ -130,7 +130,7 @@ them.
 
 ScopeLace stores only masked values. When you open a request that was
 captured through Caido in Caido Replay or Burp Repeater, the API asks your
-local Caido (read-only) for its original of that request, and of other
+local Caido (reading only; the one thing it writes is a new Replay tab when you press Open in Replay, and it never presses Send) for its original of that request, and of other
 captures holding a masked value you put in (another test user's session),
 redacts those originals again with this install's key to learn which value
 each marker stands for, and fills the markers just before the request goes
