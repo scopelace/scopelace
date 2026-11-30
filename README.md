@@ -26,16 +26,29 @@ defects with retest, test runs per build and a release gate that can fail CI.
 
 ## How it fits
 
+```mermaid
+flowchart TB
+  subgraph you["Your side"]
+    B["Browser"] --> P["Proxy: Caido, Burp, ZAP"]
+    P --> T[("Target<br/>you are authorized to test")]
+    X["Your tools, a VM or CI"] --> F["Result files"]
+  end
+  subgraph sl["ScopeLace, this computer only"]
+    I["1 Import<br/>drop folder, upload, proxy sync, browser extension"] --> S["2 Scope check<br/>out-of-scope is dropped, never stored"]
+    S --> R["3 Redaction<br/>secrets masked before storing"]
+    R --> D[("4 Local database<br/>private folder")]
+    D --> A["5 Analysis<br/>API map, tokens and IDs, access matrix, test queue, findings"]
+    A --> O["6 Dashboard and reports<br/>with proof"]
+  end
+  P -. "read-only" .-> I
+  F --> I
+  A -. "optional: your own local model" .-> M["Local model on this computer"]
+  A -. "only if you switch it on, after a preview and your password" .-> C["Cloud model, Claude Code, phone alerts"]
+  O -. "files you create yourself" .-> E["Reports, encrypted backups, team files"]
 ```
- your browser ──► your proxy (Caido · Burp · ZAP) ──► the target
-                        │   ▲
-       traffic, read-only│   │ "Open in Replay/Repeater": a new tab, you press Send
-                        ▼   │
- tool results ──►  ScopeLace (this computer only)
- (nuclei, ffuf,    scope · redaction · maps · what to test next · findings · report
-  httpx … 40+)               │
-                            └─► local AI on Ollama (optional); cloud models only if you switch a program to one
-```
+
+ScopeLace never sends a request to a target. The only arrow into the target
+is your own proxy's.
 
 ## Install in 3 steps
 
