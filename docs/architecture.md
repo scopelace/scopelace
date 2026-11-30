@@ -6,21 +6,29 @@ SQLite database in `data/`. Nothing listens on the network, and nothing is
 sent to targets: ScopeLace only **reads** traffic and tool results that your
 proxy and tools already produced.
 
+```mermaid
+flowchart TB
+  subgraph you["Your side"]
+    B["Browser"] --> P["Proxy: Caido, Burp, ZAP"]
+    P --> T[("Target<br/>you are authorized to test")]
+    X["Your tools, a VM or CI"] --> F["Result files"]
+  end
+  subgraph sl["ScopeLace, this computer only"]
+    I["1 Import<br/>drop folder, upload, proxy sync, browser extension"] --> S["2 Scope check<br/>out-of-scope is dropped, never stored"]
+    S --> R["3 Redaction<br/>secrets masked before storing"]
+    R --> D[("4 Local database<br/>private folder")]
+    D --> A["5 Analysis<br/>API map, tokens and IDs, access matrix, test queue, findings"]
+    A --> O["6 Dashboard and reports<br/>with proof"]
+  end
+  P -. "read-only" .-> I
+  F --> I
+  A -. "optional: your own local model" .-> M["Local model on this computer"]
+  A -. "only if you switch it on, after a preview and your password" .-> C["Cloud model, Claude Code, phone alerts"]
+  O -. "files you create yourself" .-> E["Reports, encrypted backups, team files"]
 ```
-  your browser ──► proxy (Caido, Burp, ZAP, mitmproxy) ──► target (authorized)
-                         │ HAR / live sync (read-only)
-  your tools (VM) ──► result files ──► drop folder / upload
-                         │
-                         ▼
- ┌──────────────────────── ScopeLace (127.0.0.1:8765) ─────────────────────────┐
- │  import → scope check → redaction → endpoints, exchanges, leads, findings     │
- │                                         │                                     │
- │         graphs · access matrix · Endpoint queue · coverage · report · AI           │
- └───────────────────────────────────────────────────────────────────────────────┘
-         │ only with your password, only what you approve
-         ▼
-  Claude Code CLI (your sign-in) · ntfy phone push (event label + counts)
-```
+
+ScopeLace never sends a request to a target. The only arrow into the target
+is your own proxy's.
 
 ## Repository
 
@@ -40,8 +48,8 @@ proxy and tools already produced.
 1. **In.** A file upload, the watched drop folder (`~/ScopeLaceInbox/<program>/`),
    the read-only Caido sync or the browser extension (per-program key, one
    route) hands entries to the import service. The
-   adapter registry picks a reader by content (HAR, Burp XML, raw HTTP, the 19
-   tool formats, OpenAPI and others).
+   adapter registry picks a reader by content (HAR, Burp XML, raw HTTP, more than
+   40 tool formats, OpenAPI and others).
 2. **Scope.** Every URL and host is checked against the program's rules
    (exclusions first). Out-of-scope entries are counted per host and dropped,
    never stored; those hosts become scope suggestions.
@@ -55,9 +63,12 @@ proxy and tools already produced.
 5. **Analysis.** Computed on demand from the stored, redacted data and cached
    until new traffic arrives: relations between endpoints, the access matrix
    per named test user, Endpoint queue scores, coverage signals, the report.
-6. **Out.** Only two things can leave the machine, both off by default and
-   behind a password confirmation (step-up): a handoff to the Claude Code CLI
-   (redacted text you have seen first) and ntfy push (event label and counts).
+6. **Out.** Nothing leaves this computer unless you set it up. All of these
+   are off by default: a cloud model for one program (after a preview of the
+   redacted text, with your password), a handoff to the Claude Code CLI
+   (redacted text you have seen first), phone push and webhook alerts (an event
+   label and counts, never hosts or findings), a team folder you point it at,
+   and the files you create yourself: reports and encrypted backups.
 
 ## Safety model
 
