@@ -30,7 +30,7 @@ jobs:
       - run: pnpm check
       - run: pnpm package
       - run: node scripts/smoke-bundle.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bundle-${{ matrix.os }}
           path: |
@@ -48,7 +48,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: extensions/burp/build.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: burp-extension
           path: extensions/burp/dist/scopelace-burp.jar
