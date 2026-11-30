@@ -28,6 +28,14 @@ export function CaidoPanel({ programId, bare = false }: { programId: string; bar
       <dl className="grid grid-cols-[9rem_1fr] gap-y-1.5 text-sm">
         <dt className="text-dim">Caido API</dt>
         <dd className="font-mono text-xs">{s?.endpoint ?? '…'} {s && (s.reachable ? <span className="text-good">reachable</span> : <span className="text-bad">not reachable</span>)}</dd>
+        {s && !s.reachable && (
+          <>
+            <dt className="text-dim">What to try</dt>
+            <dd className="text-xs text-dim">
+              ScopeLace looked for Caido at <span className="font-mono">{s.endpoint}</span> and nothing answered. Is Caido&apos;s local instance started (opening the Caido app is not enough)? Does it listen on this address? If it uses another port, start ScopeLace with <span className="font-mono">SCOPELACE_CAIDO_URL=http://127.0.0.1:&lt;port&gt;</span>. Another program may already hold the port Caido wants (Docker, for example). Then <b>Check again</b>.
+            </dd>
+          </>
+        )}
         <dt className="text-dim">Compatibility</dt>
         <dd>{s?.capability ? (s.capability.compatible ? <span className="text-good">compatible (checked against {s.testedVersion})</span> : <span className="text-bad">missing {s.capability.missing.join(', ')}</span>) : '…'}</dd>
         <dt className="text-dim">Access token</dt>

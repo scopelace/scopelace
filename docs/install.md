@@ -233,6 +233,7 @@ outside them except the tools you added yourself (Node, pnpm, Ollama…).
 | `fnm: command not found` after installing it | Open a new terminal (the installer adds it to `~/.zshrc`) |
 | Setup or start stops at `prisma generate` / `prisma migrate` and never ends (0% CPU) | Fixed in 1.0: older copies passed the keyboard to Prisma, which the system then paused. Press Ctrl-C and run `./scripts/setup.sh < /dev/null` (or `pnpm start < /dev/null`), or update |
 | No desktop notifications | System Settings → Notifications → your browser → allow; and allow them in Settings & Logs → Notifications |
+| Browser extension not found | It is in the bundle: `extensions/browser` inside the install folder (`~/.scopelace/<version>` or `%USERPROFILE%\.scopelace\<version>`). Chrome, Edge, Brave: `chrome://extensions` → Developer mode → Load unpacked |
 | Safari: no browser extension | The extension works in Chrome, Edge, Brave and Firefox only |
 | The Ubuntu VM cannot reach Caido on the Mac | In Caido, listen on `0.0.0.0:8080` or the VM network address (`192.168.64.1`), and allow it in the macOS firewall; from the VM, `curl -x http://192.168.64.1:8080 http://127.0.0.1:4100` should answer |
 | Files written by the VM are not imported | The shared folder must be the program's inbox (`~/ScopeLaceInbox/<program id>/`); check the id after `/p/` in the address bar |

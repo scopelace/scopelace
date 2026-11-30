@@ -160,6 +160,8 @@ notification.
 
 ## 5. Caido token (5 minutes)
 
+0. **Start Caido's local instance and find its address.** Opening the Caido app is not enough: start its instance, and read the address it listens on (the desktop app shows it with the instance; with the Caido CLI it is the `--listen` option). ScopeLace looks for Caido at `http://127.0.0.1:8083`. If your instance uses another address, tell ScopeLace: `SCOPELACE_CAIDO_URL=http://127.0.0.1:<port> scopelace`. If another program (Docker, for example) already holds the port Caido wants, Caido cannot start there: choose a free port.
+
 1. Create a personal access token for your Caido account (see Caido's
    documentation for where tokens live in your version).
 2. ScopeLace → Import → **Live from Caido** → paste the token → confirm your

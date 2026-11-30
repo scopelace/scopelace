@@ -5,7 +5,7 @@
 // dashboard page is served and the sign-up screen is offered, then stops it.
 // With no argument it takes the newest archive for this platform in release/.
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -44,6 +44,7 @@ const unpack = win
 if (unpack.status !== 0) throw new Error('Could not unpack the bundle.');
 
 const dir = join(work, name);
+if (!existsSync(join(dir, 'extensions', 'browser', 'manifest.json'))) throw new Error('The browser extension is missing from the bundle (extensions/browser).');
 const launcher = win ? join(dir, 'scopelace.cmd') : join(dir, 'scopelace');
 const env = { ...process.env, SCOPELACE_PORT: String(port), SCOPELACE_DATA_DIR: join(work, 'data'), SCOPELACE_INBOX_DIR: join(work, 'inbox') };
 // No Node.js from the PATH: the bundle must use its own runtime.

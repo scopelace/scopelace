@@ -83,6 +83,8 @@ cpSync(join(root, 'scripts', 'scopelace-mcp.mjs'), join(out, 'scopelace-mcp.mjs'
 if (existsSync(join(root, 'docs/threat-model.md'))) cpSync(join(root, 'docs/threat-model.md'), join(out, 'THREAT-MODEL.md'));
 // The pre-recorded labs (Load on the welcome page), their scopes, the sample tool results and API documents.
 for (const d of ['lab-captures', 'scopes', 'tool-results', 'declared']) if (existsSync(join(root, 'examples', d))) cpSync(join(root, 'examples', d), join(out, 'examples', d), { recursive: true });
+// The ScopeLace Recorder browser extension (Chrome, Edge, Brave, Firefox): load the folder as an unpacked extension.
+if (existsSync(join(root, 'extensions/browser'))) cpSync(join(root, 'extensions/browser'), join(out, 'extensions', 'browser'), { recursive: true, filter: (src) => !src.includes('node_modules') });
 // Each pre-recorded lab's answer key (its planted bugs, for Missions and the Scorecard); the lab servers themselves stay in the source copy.
 for (const lab of readdirSync(join(root, 'labs'))) {
   const key = join(root, 'labs', lab, 'answer-key.json');
@@ -135,6 +137,11 @@ Node.js ${process.versions.node} is included (runtime/). Nothing to install.
 
 Then open http://127.0.0.1:8765 and create your account. It listens on this
 computer only. Your data is in the "data" folder next to the launcher.
+
+Browser extension (optional): in Chrome, Edge or Brave open chrome://extensions,
+turn on Developer mode, choose "Load unpacked" and pick the extensions/browser
+folder here. In Firefox use about:debugging, "Load Temporary Add-on" and pick
+extensions/browser/manifest.json.
 
 Check the download first: compare its SHA-256 with SHA256SUMS on the release
 page, and check where it was built with: gh attestation verify <file> --repo <owner>/scopelace
