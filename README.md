@@ -22,33 +22,14 @@ defects with retest, test runs per build and a release gate that can fail CI.
 
 ![ScopeLace: drop a result file, get leads](docs/demo/scopelace-demo.gif)
 
-![API map](docs/screenshots/15-api-map.png)
+![Every endpoint as a flow: what to look at first](docs/screenshots/launch/01-flow.png)
 
 ## How it fits
 
-```mermaid
-flowchart TB
-  subgraph you["Your side"]
-    B["Browser"] --> P["Proxy: Caido, Burp, ZAP"]
-    P --> T[("Target<br/>you are authorized to test")]
-    X["Your tools, a VM or CI"] --> F["Result files"]
-  end
-  subgraph sl["ScopeLace, this computer only"]
-    I["1 Import<br/>drop folder, upload, proxy sync, browser extension"] --> S["2 Scope check<br/>out-of-scope is dropped, never stored"]
-    S --> R["3 Redaction<br/>secrets masked before storing"]
-    R --> D[("4 Local database<br/>private folder")]
-    D --> A["5 Analysis<br/>API map, tokens and IDs, access matrix, test queue, findings"]
-    A --> O["6 Dashboard and reports<br/>with proof"]
-  end
-  P -. "read-only" .-> I
-  F --> I
-  A -. "optional: your own local model" .-> M["Local model on this computer"]
-  A -. "only if you switch it on, after a preview and your password" .-> C["Cloud model, Claude Code, phone alerts"]
-  O -. "files you create yourself" .-> E["Reports, encrypted backups, team files"]
-```
-
-ScopeLace never sends a request to a target. The only arrow into the target
-is your own proxy's.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/how-it-fits-dark.svg">
+  <img alt="How ScopeLace fits. Your browser goes through your proxy to the target. Your proxy and your tools feed ScopeLace, which runs on this computer only: import, scope check, redaction, local database, analysis, dashboard and reports. Optional outputs, all off by default: a local model, a cloud model, Claude Code, phone alerts and files you create. ScopeLace never sends a request to a target." src="docs/diagrams/how-it-fits-light.svg" width="900">
+</picture>
 
 ## Install in 3 steps
 
@@ -92,12 +73,24 @@ pnpm start                # http://127.0.0.1:8765
 
 <table>
 <tr>
-<td width="50%"><img alt="Access Matrix" src="docs/screenshots/13-auth-matrix.png"><br><sub>Access Matrix: endpoint × test user, with access-control hints</sub></td>
-<td width="50%"><img alt="Back from Proxy" src="docs/screenshots/34-back-from-proxy.png"><br><sub>Back from Proxy: what changed in your resend, and whether the answer moved</sub></td>
+<td width="50%"><img alt="Tokens and IDs" src="docs/screenshots/launch/02-tokens-and-ids.png"><br><sub><b>Tokens &amp; IDs:</b> who hands out each token, and where it is used</sub></td>
+<td width="50%"><img alt="Access Matrix" src="docs/screenshots/launch/03-access-matrix.png"><br><sub><b>Access Matrix:</b> which test user can call what</sub></td>
 </tr>
 <tr>
-<td><img alt="Report" src="docs/screenshots/24-report.png"><br><sub>Report with proof of concept, ready for the platform</sub></td>
-<td><img alt="Scope and kill switch" src="docs/screenshots/05-scope-kill-switch.png"><br><sub>Scope rules, exclusions first, and the kill switch</sub></td>
+<td><img alt="Proof view" src="docs/screenshots/launch/04-proof.png"><br><sub><b>Proof:</b> the same request as two users, side by side, secrets masked</sub></td>
+<td><img alt="Leads from tool files" src="docs/screenshots/launch/05-leads.png"><br><sub><b>Leads:</b> every result file becomes a lead, with severity and source</sub></td>
+</tr>
+<tr>
+<td><img alt="Cloud and infrastructure leads" src="docs/screenshots/launch/06-cloud-leads.png"><br><sub><b>Cloud and infrastructure:</b> Prowler, ScoutSuite, Checkov, KICS and tfsec next to your web findings</sub></td>
+<td><img alt="QA mode" src="docs/screenshots/launch/07-qa-mode.png"><br><sub><b>QA mode:</b> the same engine with a short menu, test cases, defects and a release gate</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="33%"><img alt="Back from Proxy" src="docs/screenshots/34-back-from-proxy.png"><br><sub>Back from Proxy: what changed in your resend</sub></td>
+<td width="33%"><img alt="Report" src="docs/screenshots/24-report.png"><br><sub>A report with proof, ready for the platform</sub></td>
+<td width="33%"><img alt="Scope and kill switch" src="docs/screenshots/05-scope-kill-switch.png"><br><sub>Scope rules and the kill switch</sub></td>
 </tr>
 </table>
 

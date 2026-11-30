@@ -6,6 +6,14 @@ SQLite database in `data/`. Nothing listens on the network, and nothing is
 sent to targets: ScopeLace only **reads** traffic and tool results that your
 proxy and tools already produced.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/how-it-fits-dark.svg">
+  <img alt="How ScopeLace fits. Your browser goes through your proxy to the target. Your proxy and your tools feed ScopeLace, which runs on this computer only: import, scope check, redaction, local database, analysis, dashboard and reports. Optional outputs, all off by default: a local model, a cloud model, Claude Code, phone alerts and files you create. ScopeLace never sends a request to a target." src="diagrams/how-it-fits-light.svg" width="900">
+</picture>
+
+<details>
+<summary>The same picture as text</summary>
+
 ```mermaid
 flowchart TB
   subgraph you["Your side"]
@@ -26,6 +34,7 @@ flowchart TB
   A -. "only if you switch it on, after a preview and your password" .-> C["Cloud model, Claude Code, phone alerts"]
   O -. "files you create yourself" .-> E["Reports, encrypted backups, team files"]
 ```
+</details>
 
 ScopeLace never sends a request to a target. The only arrow into the target
 is your own proxy's.
