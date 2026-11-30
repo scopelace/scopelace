@@ -25,14 +25,14 @@ export function CaidoPanel({ programId, bare = false }: { programId: string; bar
 
   return (
     <Wrap bare={bare}>
-      <dl className="grid grid-cols-[9rem_1fr] gap-y-1.5 text-sm">
+      <dl className="grid grid-cols-[9rem_minmax(0,1fr)] gap-y-1.5 text-sm">
         <dt className="text-dim">Caido API</dt>
-        <dd className="font-mono text-xs">{s?.endpoint ?? '…'} {s && (s.reachable ? <span className="text-good">reachable</span> : <span className="text-bad">not reachable</span>)}</dd>
+        <dd className="break-all font-mono text-xs">{s?.endpoint ?? '…'} {s && (s.reachable ? <span className="text-good">reachable</span> : <span className="text-bad">not reachable</span>)}</dd>
         {s && !s.reachable && (
           <>
             <dt className="text-dim">What to try</dt>
-            <dd className="text-xs text-dim">
-              ScopeLace looked for Caido at <span className="font-mono">{s.endpoint}</span> and nothing answered. Is Caido&apos;s local instance started (opening the Caido app is not enough)? Does it listen on this address? If it uses another port, start ScopeLace with <span className="font-mono">SCOPELACE_CAIDO_URL=http://127.0.0.1:&lt;port&gt;</span>. Another program may already hold the port Caido wants (Docker, for example). Then <b>Check again</b>.
+            <dd className="break-words text-xs text-dim">
+              ScopeLace looked for Caido at <span className="font-mono">{s.endpoint}</span> and nothing answered. Is Caido&apos;s local instance started (opening the Caido app is not enough)? Does it listen on this address? If it uses another port, start ScopeLace with <span className="break-all font-mono">SCOPELACE_CAIDO_URL=http://127.0.0.1:&lt;port&gt;</span>. Another program may already hold the port Caido wants (Docker, for example). Then <b>Check again</b>.
             </dd>
           </>
         )}

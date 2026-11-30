@@ -100,7 +100,9 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium firefox
       - run: pnpm build
       # Chromium and Firefox; WebKit on Linux is not Safari, so Safari is checked by hand on a Mac.
-      - run: pnpm exec playwright test --project=chromium --project=firefox
+      # One browser per run: each starts its own server with an empty data folder (the first-run test needs that).
+      - run: pnpm exec playwright test --project=chromium
+      - run: pnpm exec playwright test --project=firefox
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
