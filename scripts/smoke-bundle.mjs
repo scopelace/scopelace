@@ -39,7 +39,7 @@ const port = await new Promise((ok) => {
 
 console.log(`Unpacking ${basename(archive)} into ${work}`);
 const unpack = win
-  ? spawnSync('powershell', ['-NoProfile', '-Command', `Expand-Archive -Path '${archive}' -DestinationPath '${work}'`], { stdio: 'inherit' })
+  ? spawnSync('tar.exe', ['-xf', archive, '-C', work], { stdio: 'inherit' }) // tar.exe built the zip; PowerShell's Expand-Archive differs between 5.1 and 7
   : spawnSync('tar', ['-xzf', archive, '-C', work], { stdio: 'inherit' });
 if (unpack.status !== 0) throw new Error('Could not unpack the bundle.');
 
