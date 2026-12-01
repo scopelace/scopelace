@@ -15,3 +15,5 @@ allowBuilds:
 # Patched versions of transitive dependencies flagged by `pnpm audit`.
 overrides:
   effect: '^3.22.1'
+  # GHSA-ghv9-86vm-4v8m: command injection on Windows in cross-spawn 7.0.x (development tools only; the shipped bundle does not contain it).
+  cross-spawn: '^7.1.0'
