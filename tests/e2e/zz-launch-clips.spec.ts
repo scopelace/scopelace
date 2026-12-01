@@ -213,29 +213,7 @@ test('day 6: cloud and Kubernetes', async ({ page }) => {
   await save(page, 'day6-cloud-and-kubernetes');
 });
 
-test('day 7: install on any system, and the Setup check', async ({ page }) => {
-  // The three install lines, typed on a plain page: a terminal cannot be recorded in the browser.
-  await page.setContent(`<body style="margin:0;background:#000000;color:#e8eefc;font:22px ui-monospace,Menlo,monospace;padding:60px">
-    <h1 style="font:700 40px system-ui;margin:0 0 30px">SCOPE<span style="color:#00d9ee">LACE</span> installs on macOS, Linux and Windows</h1>
-    <div id="o" style="line-height:1.9"></div></body>`);
-  const lines = [
-    ['macOS / Linux', 'curl -fsSL https://github.com/scopelace/scopelace/releases/latest/download/install.sh | sh'],
-    ['Windows (PowerShell)', 'irm https://github.com/scopelace/scopelace/releases/latest/download/install.ps1 | iex'],
-  ];
-  for (const [label, cmd] of lines) {
-    await page.evaluate((l) => {
-      const d = document.createElement('div');
-      d.innerHTML = `<div style="color:#7683a6;font-size:18px">${l}</div><div class="c" style="color:#00d9ee"></div>`;
-      document.getElementById('o')!.appendChild(d);
-    }, label);
-    for (const ch of cmd) {
-      await page.evaluate((c) => { const els = document.querySelectorAll('.c'); els[els.length - 1]!.textContent += c; }, ch);
-      await page.waitForTimeout(18);
-    }
-    await pause(page, 900);
-  }
-  await caption(page, 'It checks the download before it installs');
-  await pause(page, 3500);
+test('day 7: the Setup check', async ({ page }) => {
   await signIn(page);
   await loadLab(page, 'shoplab');
   await go(page, '/p/shoplab-demo/help', 'Help → Setup check: tick what you tried, copy the report', 3500);
@@ -246,7 +224,7 @@ test('day 7: install on any system, and the Setup check', async ({ page }) => {
   await frame(page, 'day7-setup-check');
   await caption(page, 'The report holds no hosts, tokens or program names');
   await pause(page, 3500);
-  await save(page, 'day7-install-and-setup');
+  await save(page, 'day7-setup-check');
 });
 
 test('extra: every endpoint as a flow', async ({ page }) => {
@@ -264,17 +242,12 @@ test('extra: every endpoint as a flow', async ({ page }) => {
 
 test('main video: the 80-second tour on the TeamBoard practice app', async ({ page }) => {
   test.setTimeout(300_000);
-  // 1. The install line, typed on a plain page.
-  await page.setContent(`<body style="margin:0;background:#000000;color:#e8eefc;font:24px ui-monospace,Menlo,monospace;padding:80px">
-    <h1 style="font:700 52px system-ui;margin:0 0 12px">SCOPE<span style="color:#00d9ee">LACE</span></h1>
-    <p style="font:26px system-ui;color:#a4b1d1;margin:0 0 50px">Open-source workbench for security and QA testing of APIs and web applications</p>
-    <div style="color:#7683a6;font-size:18px">macOS / Linux</div><div id="c" style="color:#00d9ee"></div></body>`);
-  const cmd = 'curl -fsSL https://github.com/scopelace/scopelace/releases/latest/download/install.sh | sh';
-  for (const ch of cmd) {
-    await page.evaluate((c) => { document.getElementById('c')!.textContent += c; }, ch);
-    await page.waitForTimeout(22);
-  }
-  await caption(page, 'One line to install. Free. Runs on your own computer.');
+  // 1. A title card (the install command is on the GitHub page, not in the video).
+  await page.setContent(`<body style="margin:0;background:#000000;color:#e8eefc;display:grid;place-items:center;height:100vh;text-align:center;font-family:system-ui">
+    <div><h1 style="font:700 84px system-ui;margin:0">SCOPE<span style="color:#00d9ee">LACE</span></h1>
+    <p style="font:30px system-ui;color:#a4b1d1;margin:26px 0 0">Open-source workbench for security and QA testing of APIs and web applications</p>
+    <p style="font:24px system-ui;color:#7683a6;margin:30px 0 0">Free · runs on your own computer · never sends a request to a target</p></div></body>`);
+  await caption(page, 'A workbench for testing APIs, on your own computer');
   await pause(page, 4500);
 
   // 2. A practice app with three test users and planted bugs.
@@ -297,7 +270,11 @@ test('main video: the 80-second tour on the TeamBoard practice app', async ({ pa
   await go(page, `${P}/overview`, 'Load a practice app: three test users and planted bugs', 5500);
 
   // 3. Drop result files into the folder.
-  await go(page, `${P}/import`, 'Drop the files your tools write into one folder', 3500);
+  // The drop folder is the point of this step; the proxy panel above it depends on whether a proxy runs on the recording machine, so scroll past it straight away.
+  await page.goto(`${P}/import`);
+  await soft(async () => { await page.mouse.wheel(0, 560); });
+  await caption(page, 'Drop the files your tools write into one folder');
+  await pause(page, 4000);
   await drop('teamboard-demo', ['shoplab-trivy.json', 'shoplab-checkov.json', 'shoplab-tfsec.json']);
   await waitForLeads(page, 'teamboard-demo', '', 1);
   await go(page, `${P}/leads`, 'Each result becomes a lead, with its severity and source', 6000);
