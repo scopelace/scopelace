@@ -102,6 +102,17 @@ test('README screenshots', async ({ page }) => {
   await settle(page, 2200);
   await shot(page, '06-cloud-leads');
 
+  // 8 to 10. Scope, what to test next, the report.
+  await page.goto('/p/shoplab-demo/scope');
+  await settle(page, 2200);
+  await shot(page, '08-scope');
+  await page.goto(`${P}/test-next`);
+  await settle(page, 2200);
+  await shot(page, '09-test-next');
+  await page.goto(`${P}/report`);
+  await settle(page, 2200);
+  await shot(page, '10-report');
+
   // 7. QA mode: the same engine with a short menu and QA words.
   await page.request.put(`${A}/focus`, { headers: H, data: { focus: 'qa' } });
   try {
