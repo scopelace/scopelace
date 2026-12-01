@@ -43,6 +43,9 @@ afterAll(async () => {
 
 const healthy = async () => request(app.getHttpServer()).get('/api/health').set('Host', host()).expect(200);
 
+// GitHub's Intel Mac runners are the slowest machines we build on: the 200 000-line file took 143 s there.
+const slowIntelMac = process.platform === 'darwin' && process.arch === 'x64';
+
 describe('hostile files', () => {
   it.each([
     ['binary garbage', Buffer.from(Array.from({ length: 4096 }, (_, i) => (i * 7919) % 256)), 'x.har'],
@@ -82,9 +85,9 @@ describe('hostile files', () => {
     const res = await upload(Buffer.from(lines), 'httpx.jsonl');
     expect(res.status, JSON.stringify(res.body).slice(0, 300)).toBeLessThan(500);
     // Windows (SQLite writes, real-time virus scanning of the data folder) took 269 s here once; the point is that it finishes, not how fast.
-    expect(Date.now() - t).toBeLessThan(process.platform === 'win32' ? 540_000 : 120_000);
+    expect(Date.now() - t).toBeLessThan(process.platform === 'win32' ? 540_000 : slowIntelMac ? 300_000 : 120_000);
     await healthy();
-  }, process.platform === 'win32' ? 600_000 : 150_000);
+  }, process.platform === 'win32' ? 600_000 : slowIntelMac ? 330_000 : 150_000);
 
   it('a redaction-sized secret flood is masked without slowing to a crawl', async () => {
     const body = JSON.stringify({ tokens: Array.from({ length: 20_000 }, (_, i) => `eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ${i}FAKE.c2lnbmF0dXJl`) });
