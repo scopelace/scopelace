@@ -80,7 +80,7 @@ jobs:
           format: spdx-json
           output-file: dist/scopelace.spdx.json
       - name: Signed build provenance for every file
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: 'dist/*'
       - uses: softprops/action-gh-release@v2
