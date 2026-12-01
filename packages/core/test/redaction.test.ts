@@ -244,7 +244,7 @@ describe('redaction: more formats (security review part 2)', () => {
   it.each([
     ['Stripe test key', 'key sk_test_FAKEexampleonly0123456789ab', 'FAKEexamp'],
     ['Twilio API key', `sid SK${'0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d'}`, '0a1b2c3d4e5f6a7b'],
-    ['Hugging Face token', 'hf_FAKEabcdefghijklmnopqrstuvwxyzABCD', 'abcdefghijklmnop'],
+    ['Hugging Face token', ['hf', 'FAKEabcdefghijklmnopqrstuvwxyzABCD'].join('_'), 'abcdefghijklmnop'], // built at run time so a secret scanner does not mistake the invented value for a real one
     ['Mailgun key', `api key-${'0123456789abcdef0123456789abcdef'}`, '0123456789abcdef0123'],
     ['Google refresh token', '1//0FAKEgsdfgsdfgsdfgsdfgsdfgsdfgsdfgsdfgsdfg', 'gsdfgsdfgsdfgsdfgsdf'],
     ['Azure AccountKey', 'DefaultEndpointsProtocol=https;AccountName=x;AccountKey=FAKEbase64Key0123456789==;EndpointSuffix=core', 'FAKEbase64Key'],
@@ -267,7 +267,7 @@ describe('redaction: more formats (security review part 2)', () => {
   it('masks tokens in URL fragments and whole webhook URLs', () => {
     expect(r.url('https://app.example.test/cb#access_token=FAKEtokentokentoken&state=1')).not.toContain('FAKEtokentoken');
     expect(r.url('https://app.example.test/cb#access_token=FAKEtokentokentoken&state=1')).toContain('state=1');
-    expect(r.url('https://hooks.slack.com/services/T00000000/B00000000/FAKEXXXXXXXXXXXXXXXXXXXX')).toMatch(/^\[REDACTED:webhook-url:[0-9a-f]{8}\]$/);
+    expect(r.url(['https://hooks.slack.com', 'services', 'T00000000', 'B00000000', 'FAKE' + 'X'.repeat(20)].join('/'))).toMatch(/^\[REDACTED:webhook-url:[0-9a-f]{8}\]$/);
   });
 });
 
