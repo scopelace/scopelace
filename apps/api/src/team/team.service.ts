@@ -4,6 +4,7 @@ import { isAbsolute, join, relative } from 'node:path';
 import { BadRequestException, Inject, Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { BackupService } from '../backup/backup.service';
+import { programSegment } from '../common/program-segment';
 import { readSecretFile, removeSecretFile, writeSecretFile } from '../common/secret-file';
 import { APP_CONFIG, type AppConfig } from '../config';
 import { ProgramsService } from '../programs/programs.service';
@@ -62,7 +63,7 @@ export class TeamFolderService implements OnApplicationBootstrap, OnApplicationS
   }
 
   private configFile(programId: string) {
-    return join(this.dir(), `${programId}.json`);
+    return join(this.dir(), `${programSegment(programId)}.json`);
   }
 
   private read(programId: string): TeamConfig | null {
@@ -140,7 +141,7 @@ export class TeamFolderService implements OnApplicationBootstrap, OnApplicationS
       const scope = await this.programs.scopeOf(programId);
       // The kill switch stops everything, sharing included.
       if (scope.killSwitch) return this.state(programId);
-      const dir = join(c.folder, programId);
+      const dir = join(c.folder, programSegment(programId));
       mkdirSync(dir, { recursive: true });
       const mine = fileFor(c.handle);
       // Theirs first, so my file carries what I merged.

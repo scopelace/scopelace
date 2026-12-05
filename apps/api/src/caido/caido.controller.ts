@@ -36,6 +36,11 @@ export class CaidoController {
   }
 
   /** Reads Caido's history again from the start: requests to hosts added to the scope since are kept now (repeats are skipped). */
+  @Post('programs/:programId/caido/skip-history')
+  skip(@Param('programId') programId: string) {
+    return this.caido.skipHistory(programId);
+  }
+
   @Post('programs/:programId/caido/rewind')
   rewind(@Param('programId') programId: string) {
     return this.caido.rewind(programId);

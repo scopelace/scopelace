@@ -7,7 +7,7 @@ import { requireSession } from './auth/auth.middleware';
 import { AuthService } from './auth/auth.service';
 import type { AppConfig } from './config';
 import { AUTOMATION_IMPORT_PATH, AUTOMATION_RESULTS_PATH } from './automation/automation.controller';
-import { CLIENT_HEADER, INGEST_PATH, localOnly } from './security/local-only';
+import { CLIENT_HEADER, INGEST_PATH, localOnly, singleQueryValues } from './security/local-only';
 import { mountDashboard } from './web/dashboard-static';
 import { RecordingLogger } from './system/recent-errors';
 
@@ -20,6 +20,7 @@ export async function createApp(config: AppConfig, logger?: LogLevel[] | false):
     bodyParser: true,
   });
   app.use(localOnly(config));
+  app.use(singleQueryValues);
   // The extension sends HAR batches larger than the JSON body limit, as raw bytes under their own type.
   app.use(INGEST_PATH, express.raw({ type: 'application/x-har+json', limit: config.maxUploadBytes }));
   // The command-line tool sends files of any kind as raw bytes.

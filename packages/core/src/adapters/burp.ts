@@ -1,5 +1,6 @@
 import type { HarEntry } from '../har/schema.ts';
 import { rawToHarEntry } from './raw-http.ts';
+import { elements } from './xml-text.ts';
 
 /**
  * Burp Suite "Save items" XML. Read with a narrow extractor instead of an XML
@@ -28,7 +29,7 @@ export function looksLikeBurpXml(text: string): boolean {
 
 export function parseBurpXml(text: string): HarEntry[] {
   if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw new UnsafeXmlError('XML with DOCTYPE or ENTITY declarations is refused');
-  const items = text.match(/<item>[\s\S]*?<\/item>/g) ?? [];
+  const items = elements(text, /<item>/g, '</item>');
   return items.map((item) => {
     const request = body(item, 'request');
     if (!request) throw new Error('A Burp item has no request');

@@ -89,7 +89,7 @@ export class InsightService {
         if (f === 'anonymous-ok') reasons.push([3, 'answers without credentials too']);
         if (f === 'denied-for-some') reasons.push([1, 'allowed for some users, denied for others']);
       }
-      if (unverified) reasons.push([Math.min(3, unverified), `${unverified} hypothesis${unverified === 1 ? '' : 'es'} to verify`]);
+      if (unverified) reasons.push([Math.min(3, unverified), `${unverified} hypothes${unverified === 1 ? 'is' : 'es'} to verify`]);
       const leadsHere = leadCount.get(`${e.host}|${e.pathTemplate}`) ?? 0;
       if (leadsHere) reasons.push([1, `${leadsHere} open lead${leadsHere === 1 ? '' : 's'}`]);
       reasons.sort((a, b) => b[0] - a[0]);

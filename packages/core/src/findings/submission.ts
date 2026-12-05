@@ -125,7 +125,7 @@ export function submissionFields(f: SubmissionInput, platform: Platform): { labe
 export function submissionChecks(text: string): { level: 'block' | 'warn'; text: string }[] {
   const out: { level: 'block' | 'warn'; text: string }[] = [];
   if (text.includes('_(Write what an attacker could do')) out.push({ level: 'block', text: 'Impact is still the placeholder: write what an attacker could do, to whom, at what scale.' });
-  if (/_\((add|optional)[^)]*\)_/.test(text)) out.push({ level: 'warn', text: 'A placeholder like "(add …)" is still in the text.' });
+  if (/_\((add|optional)[^()]*\)_/.test(text)) out.push({ level: 'warn', text: 'A placeholder like "(add …)" is still in the text.' });
   if (/\[REDACTED:[a-z0-9-]+:[0-9a-f]{8}\]/.test(text)) out.push({ level: 'warn', text: 'Masked values ([REDACTED:…]) are in the text: keep them masked, or replace them with values from your own test accounts. Never paste a real user\u2019s secret.' });
   if (!/```http|HTTP\/\d/.test(text)) out.push({ level: 'warn', text: 'No request / response is shown: triagers reproduce faster with one.' });
   const words = text.split(/\s+/).filter(Boolean).length;

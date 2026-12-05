@@ -72,6 +72,14 @@ afterAll(async () => {
 });
 
 describe('team folder', () => {
+  it('refuses a program id that would point outside its data folder', async () => {
+    const outside = join(alice.dir, 'keep-me.json');
+    writeFileSync(outside, '{}');
+    await send(alice, 'delete', '/api/programs/..%2Fkeep-me/team-folder').expect(400);
+    await get(alice, '/api/programs/..%2Fkeep-me/team-folder').expect(400);
+    expect(existsSync(outside)).toBe(true);
+  });
+
   it('refuses a relative path, a missing folder and ScopeLace\'s own data folder', async () => {
     const body = { handle: 'alice', passphrase: PASS };
     await send(alice, 'put', `${P}/team-folder`).send({ ...body, folder: 'shared' }).expect(400);

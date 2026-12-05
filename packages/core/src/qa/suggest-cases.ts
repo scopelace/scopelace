@@ -41,7 +41,7 @@ export interface SuggestedCase {
 }
 
 const WRITES = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
-const ID_IN_PATH = /\{[^}]+\}/;
+const ID_IN_PATH = /\{[^{}]+\}/;
 
 function successStatus(i: SuggestInput): { code: string; from: 'traffic' | 'documentation' } {
   const doc = (i.documented ?? []).find((s) => /^2\d\d$/.test(s));

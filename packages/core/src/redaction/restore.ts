@@ -1,4 +1,5 @@
 import { rawToHarEntry } from '../adapters/raw-http.ts';
+import type { HarEntry } from '../har/schema.ts';
 import { createRedactor } from './redact.ts';
 
 /*
@@ -49,4 +50,11 @@ export function restoreMarkers(text: string, secrets: Map<string, string>): { te
     return v;
   });
   return { text: out, restored, missing: [...missing] };
+}
+
+/** marker → real value for what one captured request had masked. Responses are not looked at. */
+export function requestSecrets(fingerprintKey: Uint8Array | string, entry: HarEntry): Map<string, string> {
+  const found = new Map<string, string>();
+  createRedactor({ fingerprintKey, onMask: (marker, secret) => found.set(marker, secret) }).entry({ ...entry, response: { status: 0, headers: [], content: {} } });
+  return found;
 }

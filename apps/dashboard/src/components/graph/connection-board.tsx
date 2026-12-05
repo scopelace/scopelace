@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CaseFile, EndpointRef } from '../../lib/api';
 import { isStaticPath } from '../../lib/static-path';
 import { cn, Method } from '../ui';
+import { readablePath } from '../../lib/readable-path';
 
 /*
  * The endpoint's neighbourhood as cards: the endpoint in the middle, one card
@@ -74,7 +75,7 @@ function GroupCard({ g, selected, onSelect, cardRef }: { g: Group; selected: str
                 className={cn('flex w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-xs transition', selected === r.ep.id ? 'bg-accent/10 ring-1 ring-accent/50' : 'hover:bg-raised')}
               >
                 <Method m={r.ep.method} />
-                <span className={cn('min-w-0 flex-1 truncate font-mono', muted ? 'text-dim' : 'text-ink')} dir="rtl"><bdi>{r.ep.pathTemplate}</bdi></span>
+                <span className={cn('min-w-0 flex-1 truncate font-mono', muted ? 'text-dim' : 'text-ink')} dir="rtl"><bdi>{readablePath(r.ep.pathTemplate)}</bdi></span>
                 {ev[0] && g.id !== 'static' && <code className="max-w-[7rem] shrink-0 truncate rounded border border-line px-1 font-mono text-[10px] text-dim">{ev[0]}{ev.length > 1 ? ` +${ev.length - 1}` : ''}</code>}
               </button>
             </li>
@@ -189,7 +190,9 @@ export function ConnectionBoard({ center, related, selected, onSelect, params = 
         {toolbar}
         {empty || (
           <div className="max-h-[32rem] overflow-auto rounded-xl border border-line">
-            <table className="w-full text-xs" aria-label={`${label} table`}>
+            {/* Fixed columns: a long path or value is cut inside its own column, never drawn over the next. */}
+            <table className="w-full min-w-[36rem] table-fixed text-xs" aria-label={`${label} table`}>
+              <colgroup><col /><col className="w-40" /><col className="w-48" /><col className="w-14" /></colgroup>
               <thead className="sticky top-0 bg-panel text-left text-[10px] uppercase tracking-[0.1em] text-faint">
                 <tr><th className="px-3 py-2 font-medium">Endpoint</th><th className="px-3 py-2 font-medium">Link</th><th className="px-3 py-2 font-medium">Linking values</th><th className="px-3 py-2 text-right font-medium">Seen</th></tr>
               </thead>
@@ -198,14 +201,14 @@ export function ConnectionBoard({ center, related, selected, onSelect, params = 
                   const ev = [...new Set(r.rels.flatMap((x) => x.evidence))];
                   return (
                     <tr key={`${g.id}:${r.ep.id}`} aria-selected={selected === r.ep.id} onClick={() => onSelect(r.ep.id)} className={cn('cursor-pointer border-t border-line', selected === r.ep.id ? 'bg-accent/10' : 'hover:bg-raised')}>
-                      <td className="max-w-[22rem] px-3 py-1.5">
-                        <button type="button" onClick={(e) => { e.stopPropagation(); onSelect(r.ep.id); }} className="flex min-w-0 items-center gap-1.5 text-left">
-                          <Method m={r.ep.method} /><span className="truncate font-mono text-ink">{r.ep.pathTemplate}</span>
+                      <td className="overflow-hidden px-3 py-1.5">
+                        <button type="button" title={`${r.ep.method} ${r.ep.pathTemplate}`} onClick={(e) => { e.stopPropagation(); onSelect(r.ep.id); }} className="flex w-full min-w-0 items-center gap-1.5 text-left">
+                          <Method m={r.ep.method} /><span className="min-w-0 truncate font-mono text-ink"><bdi>{readablePath(r.ep.pathTemplate)}</bdi></span>
                         </button>
                         {r.ep.host !== center.host && <div className="truncate pl-1 text-[10px] text-faint">{r.ep.host}</div>}
                       </td>
-                      <td className="whitespace-nowrap px-3 py-1.5"><span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full" style={{ background: g.color }} aria-hidden />{g.title}</span></td>
-                      <td className="px-3 py-1.5"><div className="flex flex-wrap gap-1">{ev.slice(0, 4).map((v) => <code key={v} className="rounded border border-line px-1 font-mono text-[10px] text-dim">{v}</code>)}{ev.length > 4 && <span className="text-faint">+{ev.length - 4}</span>}</div></td>
+                      <td className="overflow-hidden px-3 py-1.5"><span className="flex min-w-0 items-center gap-1.5" title={g.title}><span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: g.color }} aria-hidden /><span className="truncate">{g.title}</span></span></td>
+                      <td className="overflow-hidden px-3 py-1.5"><div className="flex min-w-0 flex-wrap gap-1">{ev.slice(0, 4).map((v) => <code key={v} title={v} className="max-w-full truncate rounded border border-line px-1 font-mono text-[10px] text-dim">{v}</code>)}{ev.length > 4 && <span className="text-faint">+{ev.length - 4}</span>}</div></td>
                       <td className="px-3 py-1.5 text-right font-mono text-dim">{r.rels.reduce((n, x) => n + Math.max(1, x.evidence.length), 0)}</td>
                     </tr>
                   );
@@ -242,7 +245,7 @@ export function ConnectionBoard({ center, related, selected, onSelect, params = 
             <div className="py-1.5"><dt className="text-[10px] text-faint">Linked</dt><dd className="font-mono text-sm text-ink">{linked}</dd></div>
             <div className="py-1.5"><dt className="text-[10px] text-faint">Kinds of link</dt><dd className="font-mono text-sm text-ink">{allGroups.filter((g) => g.id !== 'static').length}</dd></div>
           </dl>
-          {params.length > 0 && <div className="mt-2.5 flex flex-wrap justify-center gap-1">{params.slice(0, 6).map((p) => <code key={p} className="rounded bg-raised px-1.5 py-0.5 font-mono text-[10px] text-dim">{p}</code>)}</div>}
+          {params.length > 0 && <div className="mt-2.5 flex flex-wrap justify-center gap-1">{params.slice(0, 6).map((p) => <code key={p} title={p} className="max-w-full truncate rounded bg-raised px-1.5 py-0.5 font-mono text-[10px] text-dim">{p}</code>)}</div>}
         </div>
       </div>
       <div className="order-3">{col(sides.right)}</div>

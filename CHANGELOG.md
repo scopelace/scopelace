@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.1.1 — 2026-12-06
+
+- **Send to ScopeLace** for single requests: from Burp (right-click), from ZAP (a targeted script) and from Caido (a
+  separate plugin). They copy what the tool recorded and link to the request's Analysis screen. Nothing is sent to a
+  target.
+- **Real values in your own request views** (per program, on unless you switch it off): cookies and tokens of captured
+  requests show as they were sent, with a Hide button, and requests open in Caido Replay, Burp Repeater or your
+  clipboard ready to send. The database, reports, exports, backups and AI keep seeing only masked values. The kept
+  values are in a file on your computer that is not encrypted.
+- **Caido sync** reads until it has caught up and shows progress, instead of 2,000 older requests per press. It lists
+  the history first and reads in full only what is in scope; a huge answer (a video, a download) no longer stops it with
+  "Caido answered 200 without data". **Skip older history** starts a new program from now.
+- **ZAP sync** likewise reads until it has caught up, and steps over an answer too large to read instead of silently
+  stopping at it.
+- Fixed: long paths, parameter names and linking values no longer run over neighbouring columns and cards in the
+  connection views.
+- Fixed: program rules no longer run out of the side column; stored-query paths show the query's name instead of cutting
+  it off; a path in the token flow is no longer hidden by a badge; "2 hypothesises" reads "2 hypotheses".
+- **Less clutter, from real data:** lists start a stored query at its name instead of its hash; long addresses and
+  header values show a few lines with "Show all"; the endpoint map has one search and one host choice; "Start here" is
+  one row each; flows with identical steps (two cookies of one session) show once.
+- Fixed: a captured GraphQL query padded with blanks, or a damaged tool export with tags that are never closed, could
+  freeze ScopeLace while reading it. Program ids are now checked before they become part of a file path (the team
+  folder routes did not), and a repeated query parameter is refused.
+- ScopeLace Recorder: new extension ID, a privacy page, Firefox data declaration; needs Firefox 140 or later.
+- Tested: Chromium, Firefox and WebKit; an upgrade from 1.1.0; the install on macOS and Linux. Not yet tried inside the
+  real tools: the Burp menu, the ZAP script and ZAP sync, and the browser Recorder. Windows has not been tried by hand.
+- No database change.
+
 ## 1.1.0 — 2026-12-05
 
 - **Four stages:** Capture, Understand, Test and Report, in the menu and in a

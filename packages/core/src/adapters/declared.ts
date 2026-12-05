@@ -22,8 +22,8 @@ const METHODS = ['get', 'put', 'post', 'delete', 'patch', 'head', 'options'];
 /** "{orderId}", ":id", "{{id}}", "{id}" all compare equal. */
 export function surfaceKey(method: string, pathTemplate: string): string {
   const path = pathTemplate
-    .replace(/\{\{[^}]+\}\}|\{[^}]+\}|(?<=\/):[A-Za-z_][\w-]*/g, '{}')
-    .replace(/\/+$/, '') || '/';
+    .replace(/\{\{[^{}]+\}\}|\{[^{}]+\}|(?<=\/):[A-Za-z_][\w-]*/g, '{}')
+    .replace(/(?<!\/)\/+$/, '') || '/';
   return `${method.toUpperCase()} ${path}`;
 }
 

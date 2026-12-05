@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { Inject, Injectable } from '@nestjs/common';
 import { assertLoopback } from '../ai/ollama.client';
+import { readCapped } from '../common/read-capped';
 import { readSecretFile, removeSecretFile, writeSecretFile } from '../common/secret-file';
 import { APP_CONFIG, type AppConfig } from '../config';
 
@@ -11,7 +12,7 @@ export const ZAP_TESTED_VERSION = '2.16.1';
 export class ZapError extends Error {
   constructor(
     message: string,
-    readonly code: 'UNREACHABLE' | 'UNAUTHORIZED' | 'NOT_READ_ONLY' | 'ERROR',
+    readonly code: 'UNREACHABLE' | 'UNAUTHORIZED' | 'NOT_READ_ONLY' | 'ERROR' | 'TOO_LARGE',
   ) {
     super(message);
   }
@@ -72,11 +73,25 @@ export class ZapClient {
     } catch {
       throw new ZapError(`ZAP is not reachable at ${this.base.origin}. Is ZAP running with its API enabled?`, 'UNREACHABLE');
     }
-    const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    let text: string | null;
+    try {
+      text = await readCapped(res);
+    } catch {
+      throw new ZapError('ZAP\'s answer stopped before it was complete', 'UNREACHABLE');
+    }
+    if (text === null) throw new ZapError('ZAP\'s answer is too large to read', 'TOO_LARGE');
+    let body: Record<string, unknown> = {};
+    let readable = true;
+    try {
+      body = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      readable = false;
+    }
     if (res.status === 401 || res.status === 403 || body['code'] === 'bad_api_key' || body['code'] === 'missing_api_key') {
       throw new ZapError('ZAP refused the API key (Tools → Options → API: copy the key, or check "Addresses permitted to use the API")', 'UNAUTHORIZED');
     }
     if (!res.ok) throw new ZapError(`ZAP answered ${res.status}: ${String(body['message'] ?? '').slice(0, 200)}`, 'ERROR');
+    if (!readable) throw new ZapError('ZAP\'s answer could not be read', 'ERROR');
     return body as T;
   }
 }

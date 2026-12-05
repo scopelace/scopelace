@@ -9,6 +9,9 @@ import burp.api.montoya.http.handler.HttpResponseReceived;
 import burp.api.montoya.http.handler.RequestToBeSentAction;
 import burp.api.montoya.http.handler.ResponseReceivedAction;
 import burp.api.montoya.http.message.HttpHeader;
+import burp.api.montoya.http.message.HttpRequestResponse;
+import burp.api.montoya.ui.contextmenu.ContextMenuEvent;
+import burp.api.montoya.ui.contextmenu.ContextMenuItemsProvider;
 import burp.api.montoya.http.message.requests.HttpRequest;
 import burp.api.montoya.persistence.Preferences;
 import burp.api.montoya.proxy.websocket.BinaryMessageReceivedAction;
@@ -61,6 +64,7 @@ public final class ScopeLaceExtension implements BurpExtension {
     private MontoyaApi api;
     private Preferences prefs;
     private JLabel status;
+    private JTextField analysis;
 
     private record Item(String json, boolean repeater) {}
 
@@ -91,6 +95,19 @@ public final class ScopeLaceExtension implements BurpExtension {
             creation.proxyWebSocket().registerProxyMessageHandler(new Frames(sock));
         });
         api.userInterface().registerSuiteTab("ScopeLace", panel());
+        api.userInterface().registerContextMenuItemsProvider(new ContextMenuItemsProvider() {
+            @Override
+            public List<Component> provideMenuItems(ContextMenuEvent event) {
+                List<HttpRequestResponse> chosen = new ArrayList<>(event.selectedRequestResponses());
+                if (chosen.isEmpty()) event.messageEditorRequestResponse().ifPresent(editor -> chosen.add(editor.requestResponse()));
+                if (chosen.isEmpty()) return List.of();
+                JMenuItem item = new JMenuItem("Send to ScopeLace");
+                item.addActionListener(e -> {
+                    if (!timer.isShutdown()) timer.execute(() -> sendChosen(chosen));
+                });
+                return List.of(item);
+            }
+        });
         timer = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "scopelace-sync");
             t.setDaemon(true);
@@ -227,6 +244,43 @@ public final class ScopeLaceExtension implements BurpExtension {
         }
     }
 
+    private static final Pattern ANALYZE = Pattern.compile("\"(/p/[A-Za-z0-9_-]+/analyze/[A-Za-z0-9_-]+)\"");
+
+    /**
+     * Copies the requests picked from the right-click menu, with their responses.
+     * Works with "Send traffic to ScopeLace" off too. Nothing is sent to a target.
+     */
+    private void sendChosen(List<HttpRequestResponse> chosen) {
+        if (pref("key", "").isEmpty()) {
+            setStatus("Add your ScopeLace key in this tab and press Save first.");
+            return;
+        }
+        List<String> entries = new ArrayList<>();
+        int skipped = 0;
+        for (HttpRequestResponse pair : chosen) {
+            if (entries.size() >= BATCH) break;
+            if (!pair.hasResponse() || (flag("burpScope", true) && !api.scope().isInScope(pair.request().url()))) {
+                skipped++;
+                continue;
+            }
+            // Burp does not always know when it was sent; the epoch tells ScopeLace "no capture time".
+            Instant at = pair.timingData().map(t -> t.timeRequestSent().toInstant()).orElse(Instant.EPOCH);
+            entries.add(Har.entry(pair.request(), pair.response(), at));
+        }
+        if (entries.isEmpty()) {
+            setStatus("Nothing sent: no response yet, or outside Burp's target scope.");
+            return;
+        }
+        String answer = post(entries, "burp-send");
+        if (answer == null) return;
+        Matcher m = ANALYZE.matcher(answer);
+        String link = m.find() ? pref("url", "http://127.0.0.1:8765").replaceAll("/+$", "") + m.group(1) : "";
+        SwingUtilities.invokeLater(() -> {
+            if (analysis != null) analysis.setText(link);
+        });
+        if (skipped > 0) setStatus("Sent " + entries.size() + ", skipped " + skipped + " · " + answer);
+    }
+
     /** Sends what is queued, Proxy and Repeater apart so ScopeLace can tell resends from browsing. */
     private void flush() {
         pollOutbox();
@@ -251,17 +305,26 @@ public final class ScopeLaceExtension implements BurpExtension {
     }
 
     private boolean send(List<String> entries, String source) {
+        return post(entries, source) != null || dropped;
+    }
+
+    /** True after ScopeLace refused a batch for good. Used only on the timer thread. */
+    private boolean dropped;
+
+    /** ScopeLace's answer, or null when the batch was not accepted. */
+    private String post(List<String> entries, String source) {
+        dropped = false;
         String base = pref("url", "http://127.0.0.1:8765");
         URI uri;
         try {
             uri = URI.create(base.replaceAll("/+$", "") + "/api/ingest/har");
             if (!LOOPBACK.contains(uri.getHost())) {
                 setStatus("Refusing " + uri.getHost() + ": ScopeLace must be on this machine");
-                return false;
+                return null;
             }
         } catch (IllegalArgumentException e) {
             setStatus("Bad ScopeLace address");
-            return false;
+            return null;
         }
         String body = "{\"log\":{\"version\":\"1.2\",\"creator\":{\"name\":\"scopelace-burp\",\"version\":\"1\"},\"entries\":[" + String.join(",", entries) + "]}}";
         var request = java.net.http.HttpRequest.newBuilder(uri)
@@ -276,14 +339,15 @@ public final class ScopeLaceExtension implements BurpExtension {
             HttpResponse<String> res = http.send(request, HttpResponse.BodyHandlers.ofString());
             if (res.statusCode() == 200) {
                 setStatus("Sent " + entries.size() + " from " + source + " · " + res.body());
-                return true;
+                return res.body();
             }
             setStatus("ScopeLace answered " + res.statusCode() + ": " + res.body());
             // A wrong key or a refused batch will not get better by retrying: drop it.
-            return res.statusCode() >= 400 && res.statusCode() < 500;
+            dropped = res.statusCode() >= 400 && res.statusCode() < 500;
+            return null;
         } catch (Exception e) {
             setStatus("ScopeLace not reachable at " + base + " (will retry)");
-            return false;
+            return null;
         }
     }
 
@@ -310,6 +374,8 @@ public final class ScopeLaceExtension implements BurpExtension {
         JCheckBox outbox = new JCheckBox("Accept \"Open in Burp Repeater\" from ScopeLace (opens a tab, never sends)", flag("outbox", true));
         JButton save = new JButton("Save");
         status = new JLabel("Not sending yet.");
+        analysis = new JTextField("", 30);
+        analysis.setEditable(false);
 
         save.addActionListener(e -> {
             prefs.setString("url", url.getText().trim());
@@ -337,6 +403,8 @@ public final class ScopeLaceExtension implements BurpExtension {
         c.gridy = ++y; p.add(burpScope, c);
         c.gridy = ++y; p.add(save, c);
         c.gridy = ++y; p.add(status, c);
+        c.gridy = ++y; p.add(new JLabel("Right-click a request and choose Send to ScopeLace. Link to its analysis:"), c);
+        c.gridy = ++y; p.add(analysis, c);
         c.gridy = ++y; c.weighty = 1; p.add(new JPanel(), c);
         JPanel outer = new JPanel(new BorderLayout());
         outer.add(p, BorderLayout.NORTH);

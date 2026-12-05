@@ -30,6 +30,7 @@ import { JsController, JsService } from './js/js.controller';
 import { ReadersController, ReadersService } from './readers/readers.controller';
 import { OastController, OastService } from './oast/oast.controller';
 import { OpenInController, OpenInService, OutboxStore } from './open-in/open-in';
+import { SessionValuesController, SessionValuesStore } from './open-in/session-values';
 import { TestAccountsController, TestAccountsStore } from './open-in/test-accounts';
 import { BountyController, BountyService } from './findings/bounty';
 import { InsightService } from './insight/insight.service';
@@ -101,7 +102,7 @@ export class AppModule {
         HealthController, ProgramsController, ImportsController, InventoryController,
         AuditController, EventsController, StatsController, VitalsController, GraphController, AiController, ScoringController, CaidoController, ZapController, SurfaceDiffController, OperationsController,
         NotificationsController, SystemController, AuthController, InboxController, LeadsController, ChecksController, CoverageController, ReportController, TestRunsController, ReleaseGateController, TestCasesController, TodayController, RoleCoverageController, CloudModelsController, InvestigateController,
-        InsightController, DecodeController, JsController, ReadersController, OastController, OpenInController, TestAccountsController, BountyController, FindingsController, BackupController, TeamController, AutomationController, LabsController, RulesController, IngestController, GoalsController, ContractController, InsightsController,
+        InsightController, DecodeController, JsController, ReadersController, OastController, OpenInController, TestAccountsController, SessionValuesController, BountyController, FindingsController, BackupController, TeamController, AutomationController, LabsController, RulesController, IngestController, GoalsController, ContractController, InsightsController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -127,6 +128,7 @@ export class AppModule {
         OastService,
         OpenInService,
         TestAccountsStore,
+        SessionValuesStore,
         BountyService,
         OutboxStore,
         FindingsService,

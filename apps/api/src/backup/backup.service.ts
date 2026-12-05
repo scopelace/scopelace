@@ -1,3 +1,4 @@
+import { sessionValuesFile } from '../open-in/session-values';
 import { testAccountsFile } from '../open-in/test-accounts';
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID, scrypt } from 'node:crypto';
 import { rm } from 'node:fs/promises';
@@ -574,6 +575,7 @@ export class BackupService {
     await this.prisma.program.delete({ where: { id: programId } });
     await rm(join(this.config.dataDir, 'attachments', programId), { recursive: true, force: true });
     await rm(testAccountsFile(this.config.dataDir, programId), { force: true });
+    await rm(sessionValuesFile(this.config.dataDir, programId), { force: true });
     await this.audit.record({ action: 'program.deleted', targetType: 'program', targetId: programId });
     return { ok: true };
   }

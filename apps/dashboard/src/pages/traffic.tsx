@@ -12,11 +12,15 @@ import { TrafficStrip } from '../components/traffic-strip';
 import { ObservationFacts } from '../components/graph/endpoint-evidence';
 import { dayBound, sourceLabel, timeZone } from '../lib/evidence';
 import { recall, remember } from '../lib/view-memory';
-import { curlCommand, hasMasked, rawRequest } from '../lib/http-text';
+import { curlCommand, rawRequest } from '../lib/http-text';
 import { useListKeys } from './endpoints';
 import { api, type NameValue } from '../lib/api';
 import { explainHeader } from '../lib/explain';
 import { fmtBytes, fmtTime } from '../lib/format';
+import { RealValuesNote } from '../components/real-values-note';
+import { useRealValues } from '../lib/real-values';
+import { LongText } from '../components/long-text';
+import { readablePath } from '../lib/readable-path';
 
 function Headers({ list, explain }: { list: NameValue[]; explain: boolean }) {
   return (
@@ -26,7 +30,7 @@ function Headers({ list, explain }: { list: NameValue[]; explain: boolean }) {
           <tr key={`${h.name}-${i}`} className="border-t border-line align-top">
             <td className="w-48 py-1 pr-3 font-mono text-dim">{h.name}</td>
             <td className="break-all py-1 font-mono">
-              <RedactedText text={h.value} />
+              <LongText lines={3} length={h.value.length}><RedactedText text={h.value} /></LongText>
               {explain && explainHeader(h.name) && <p className="mt-1 font-sans text-[11px] text-accent">{explainHeader(h.name)}</p>}
             </td>
           </tr>
@@ -82,7 +86,8 @@ function Detail({ programId, id, onClose }: { programId: string; id: string; onC
     }
   };
   const navigate = useNavigate();
-  const x = q.data;
+  const real = useRealValues(programId, q.data);
+  const x = real.shown;
   // Select a value anywhere in the request (an ID, a token-looking string) and open it in the Decoder.
   const decodeSelection = () => {
     const t = window.getSelection()?.toString().trim() ?? '';
@@ -117,7 +122,7 @@ function Detail({ programId, id, onClose }: { programId: string; id: string; onC
                 <span>{x.capturedAt ? fmtTime(x.capturedAt) : 'Capture time unavailable'} · {Math.round(x.durationMs)} ms</span>
               </div>
             )}
-            <div className="mt-2 break-all font-mono text-sm text-ink">{x && <RedactedText text={x.url} />}</div>
+            {x && <LongText key={x.id} className="mt-2 break-all font-mono text-sm text-ink" lines={2} length={x.url.length}><RedactedText text={x.url} /></LongText>}
           </div>
           <button onClick={onClose} className="rounded-md p-1 text-dim hover:bg-raised hover:text-ink" aria-label="Close" title="Close (Esc)">
             <X className="h-5 w-5" />
@@ -151,9 +156,7 @@ function Detail({ programId, id, onClose }: { programId: string; id: string; onC
             Decode selection
           </button>
         </div>
-        {x && hasMasked(rawRequest(x)) && (
-          <p className="mt-2 text-xs text-faint">Tokens and cookies show as [REDACTED:…]: a copy sent as it is answers 401. Edit a copy fills them in from Caido or your test accounts.</p>
-        )}
+        <div className="mt-2"><RealValuesNote state={real} /></div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <Segmented label="Show" hideLabel value={side} onChange={setSide} options={[{ value: 'request', label: 'Request' }, { value: 'response', label: 'Response' }, { value: 'both', label: 'Both' }]} />
           <label className="inline-flex items-center gap-2 text-xs text-dim">
@@ -164,7 +167,7 @@ function Detail({ programId, id, onClose }: { programId: string; id: string; onC
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
         {x && edit && (
           <div className="mb-4">
-            <Panel title="Edit a copy for your proxy"><RequestEditor key={x.id} initial={rawRequest(x).replace(/\r\n/g, '\n')} programId={programId} url={x.url} exchangeId={x.id} /></Panel>
+            <Panel title="Edit a copy for your proxy"><RequestEditor key={`${x.id}-${real.real}`} initial={rawRequest(x).replace(/\r\n/g, '\n')} programId={programId} url={x.url} exchangeId={x.id} /></Panel>
           </div>
         )}
         {x && <div className="mb-4 rounded-lg border border-line bg-raised/40 px-3 py-2"><ObservationFacts row={x} /></div>}
@@ -382,9 +385,9 @@ export function Traffic() {
                   <td className="whitespace-nowrap px-3 py-1.5 font-mono text-[11px] text-dim">{r.capturedAt ? fmtTime(r.capturedAt) : <span className="text-faint" title={`This source gives no verified time. Imported ${fmtTime(r.importedAt)}.`}>unavailable</span>}</td>
                   <td className="px-3 py-1.5"><Method m={r.method} /></td>
                   <td className={cn('px-3 py-1.5 font-mono text-xs', narrow)}>{r.host}</td>
-                  <td className="max-w-md truncate px-3 py-1.5 font-mono text-xs">
+                  <td className="max-w-md truncate px-3 py-1.5 font-mono text-xs" title={r.path}>
                     {(r.wsMessages ?? 0) > 0 && <span className="mr-1.5 rounded bg-violet/15 px-1 font-sans text-[10px] text-violet" title={`${r.wsMessages} WebSocket frames`}>WS {r.wsMessages}</span>}
-                    <RedactedText text={r.path} />
+                    <RedactedText text={readablePath(r.path)} />
                   </td>
                   <td className="px-3 py-1.5"><StatusCode s={r.status} /></td>
                   <td className={cn('whitespace-nowrap px-3 py-1.5 text-xs text-dim', narrow)} title={r.sourceFile}>{sourceLabel(r.source)}</td>

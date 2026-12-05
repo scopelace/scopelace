@@ -7,6 +7,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.factory';
+import { ANSWER_LIMIT } from '../src/common/read-capped';
 import { loadConfig, type AppConfig } from '../src/config';
 import { ZapClient } from '../src/zap/zap.client';
 import { zapToHar } from '../src/zap/zap.service';
@@ -54,7 +55,10 @@ beforeAll(async () => {
     if (u.pathname === '/JSON/core/view/messages/') {
       const start = Number(u.searchParams.get('start'));
       const count = Number(u.searchParams.get('count'));
-      return res.end(JSON.stringify({ messages: history.slice(start - 1, start - 1 + count) }));
+      const slice = history.slice(start - 1, start - 1 + count);
+      // A message with a huge body, as a download in ZAP's history would be.
+      if (slice.some((m) => m.requestHeader.includes('/api/huge'))) return res.end('x'.repeat(ANSWER_LIMIT + 1));
+      return res.end(JSON.stringify({ messages: slice }));
     }
     res.statusCode = 404;
     res.end('{}');
@@ -128,5 +132,17 @@ describe('ZAP sync (read-only)', () => {
     expect((await send('post', '/api/programs/shoplab-local/zap/watch').send({ on: true }).expect(201)).body.watch).toBe(true);
     await send('delete', '/api/zap/key').expect(200);
     expect((await get('/api/zap/status').expect(200)).body.keySet).toBe(false);
+  });
+
+  it('steps over an answer too large to read, says so, and goes on to the end', async () => {
+    await send('put', '/api/zap/key').send({ key: KEY }).expect(200);
+    const before = history;
+    const n = history.length;
+    history = [...history, msg(n + 1, 'https://api.shoplab.test/api/huge'), msg(n + 2, 'https://api.shoplab.test/api/orders/1004')];
+    const r = (await send('post', '/api/programs/shoplab-local/zap/sync').expect(201)).body;
+    expect(r).toMatchObject({ tooLarge: 1, caughtUp: true, kept: 1 });
+    expect(r.state.lastId).toBe(n + 2);
+    expect(r.state.lastError).toMatch(/too large/);
+    history = before;
   });
 });

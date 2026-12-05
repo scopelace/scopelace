@@ -19,6 +19,9 @@ import { ProgramsService } from '../programs/programs.service';
 import { ZAP_TESTED_VERSION, ZapClient, ZapError, type ZapMessage } from './zap.client';
 
 const PAGE = 200;
+/** Messages imported together; the place reached is saved after each batch. */
+const BATCH = 2_000;
+const BATCH_BYTES = 96 * 1024 * 1024;
 /** ZAP history types: 1 proxied, 15 sent from the Requester / Manual Request Editor. */
 const MANUAL_TYPES = new Set(['15']);
 
@@ -127,7 +130,7 @@ export class ZapService implements OnApplicationBootstrap, OnApplicationShutdown
    * ZAP's Requester are recorded as "zap-manual", so they show up in Back
    * from Proxy as resends.
    */
-  async sync(programId: string, maxMessages = 2_000) {
+  async sync(programId: string, maxMessages = 500_000) {
     const scope = await this.programs.scopeOf(programId);
     if (scope.killSwitch) throw new ConflictException('The kill switch is on for this program');
     if (this.syncing.has(programId)) throw new ConflictException('A sync is already running');
@@ -143,39 +146,76 @@ export class ZapService implements OnApplicationBootstrap, OnApplicationShutdown
         this.wrap(err);
       }
       // History ids grow with position; start a little before the last place read and skip ids already seen.
-      const proxied: HarEntry[] = [];
-      const manual: HarEntry[] = [];
+      let proxied: HarEntry[] = [];
+      let manual: HarEntry[] = [];
       let maxId = lastId;
+      let savedId = lastId;
       let start = Math.max(1, Math.min(lastId, total) - 20);
-      while (start <= total && proxied.length + manual.length < maxMessages) {
+      let count = PAGE;
+      let bytes = 0;
+      const done = { fetched: 0, kept: 0, refused: 0, tooLarge: 0 };
+      let row = state;
+      /** Imports what was read and remembers the place, so a later failure never repeats it. */
+      const save = async () => {
+        const source = (adapter: string, entries: HarEntry[]) => ({ adapter, fileName: `zap ${this.client.endpoint}`, fileSha256: createHash('sha256').update(`${adapter}:${savedId}-${maxId}:${entries.length}`).digest('hex'), fileBytes: 0 });
+        const a = proxied.length ? await this.imports.importEntries(programId, proxied, source('zap', proxied), false, scope) : null;
+        const b = manual.length ? await this.imports.importEntries(programId, manual, source('zap-manual', manual), false, scope) : null;
+        const kept = (a?.kept ?? 0) + (b?.kept ?? 0);
+        done.fetched += proxied.length + manual.length;
+        done.kept += kept;
+        done.refused += (a?.refused.total ?? 0) + (b?.refused.total ?? 0);
+        const lastError = done.tooLarge ? `${done.tooLarge} message${done.tooLarge === 1 ? ' was' : 's were'} too large or damaged to read, and left out` : null;
+        row = await this.prisma.zapSync.upsert({
+          where: { programId },
+          create: { programId, lastId: maxId, lastSyncAt: new Date(), imported: kept, lastError },
+          update: { lastId: maxId, lastSyncAt: new Date(), imported: { increment: kept }, lastError },
+        });
+        this.events.emit('zap.synced', programId, { fetched: proxied.length + manual.length, kept });
+        savedId = maxId;
+        proxied = [];
+        manual = [];
+        bytes = 0;
+      };
+      while (start <= total && done.fetched + proxied.length + manual.length < maxMessages) {
         let page: { messages: ZapMessage[] };
         try {
-          page = await this.client.view<{ messages: ZapMessage[] }>('messages', { start, count: PAGE });
+          page = await this.client.view<{ messages: ZapMessage[] }>('messages', { start, count });
         } catch (err) {
+          if (err instanceof ZapError && err.code === 'TOO_LARGE') {
+            // Ask for fewer until the large one is alone, then step over it.
+            if (count > 1) count = Math.ceil(count / 2);
+            else {
+              done.tooLarge++;
+              start++;
+              count = PAGE;
+            }
+            continue;
+          }
+          await this.prisma.zapSync.upsert({ where: { programId }, create: { programId, lastError: String((err as Error).message) }, update: { lastError: String((err as Error).message) } });
           this.wrap(err);
         }
         if (!page.messages?.length) break;
         for (const m of page.messages) {
           const id = Number(m.id);
           if (!Number.isFinite(id) || id <= lastId) continue;
-          const e = zapToHar(m);
-          if (!e) continue;
-          (MANUAL_TYPES.has(String(m.type)) ? manual : proxied).push(e);
           maxId = Math.max(maxId, id);
+          let e: HarEntry | null = null;
+          try {
+            e = zapToHar(m);
+          } catch (err) {
+            done.tooLarge++;
+            this.log.warn(`ZAP message ${id} could not be read: ${(err as Error).message}`);
+          }
+          if (!e) continue;
+          bytes += (m.requestBody?.length ?? 0) + (m.responseBody?.length ?? 0);
+          (MANUAL_TYPES.has(String(m.type)) ? manual : proxied).push(e);
         }
         start += page.messages.length;
+        count = PAGE;
+        if (proxied.length + manual.length >= BATCH || bytes >= BATCH_BYTES) await save();
       }
-      const source = (adapter: string, entries: HarEntry[]) => ({ adapter, fileName: `zap ${this.client.endpoint}`, fileSha256: createHash('sha256').update(`${adapter}:${lastId}-${maxId}:${entries.length}`).digest('hex'), fileBytes: 0 });
-      const a = proxied.length ? await this.imports.importEntries(programId, proxied, source('zap', proxied), false, scope) : null;
-      const b = manual.length ? await this.imports.importEntries(programId, manual, source('zap-manual', manual), false, scope) : null;
-      const kept = (a?.kept ?? 0) + (b?.kept ?? 0);
-      const row = await this.prisma.zapSync.upsert({
-        where: { programId },
-        create: { programId, lastId: maxId, lastSyncAt: new Date(), imported: kept, lastError: null },
-        update: { lastId: maxId, lastSyncAt: new Date(), imported: { increment: kept }, lastError: null },
-      });
-      this.events.emit('zap.synced', programId, { fetched: proxied.length + manual.length, kept });
-      return { fetched: proxied.length + manual.length, kept, refused: (a?.refused.total ?? 0) + (b?.refused.total ?? 0), state: row };
+      await save();
+      return { fetched: done.fetched, kept: done.kept, refused: done.refused, tooLarge: done.tooLarge, caughtUp: start > total, state: row };
     } finally {
       this.syncing.delete(programId);
     }

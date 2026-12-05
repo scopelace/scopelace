@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.factory';
 import { migrate, signIn } from './helpers';
 import { CaidoClient, REQUIRED } from '../src/caido/caido.client';
+import { ANSWER_LIMIT } from '../src/common/read-capped';
 import { loadConfig, type AppConfig } from '../src/config';
 
 const root = resolve(__dirname, '..', '..', '..');
@@ -21,6 +22,8 @@ const node = (id: string, host: string, path: string, extra = '') => ({
   port: 443,
   isTls: true,
   method: 'GET',
+  path,
+  query: '',
   createdAt: `2026-11-20T10:00:0${id}.000Z`,
   raw: b64(`GET ${path} HTTP/1.1\r\nHost: ${host}\r\nAuthorization: Bearer FAKE-CAIDO-TOKEN-EXAMPLE\r\n${extra}\r\n`),
   response: { statusCode: 200, roundtripTime: 30, raw: b64(`HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n{"id":${id},"email":"alice@example.com"}`) },
@@ -31,6 +34,7 @@ const PAGES: Record<string, { nodes: unknown[]; next: string | null; end?: strin
 };
 const seen: { query: string; auth?: string }[] = [];
 const replays: Record<string, unknown>[] = [];
+const fullReads: string[] = [];
 let caido: Server;
 let dir: string;
 let config: AppConfig;
@@ -65,6 +69,14 @@ beforeAll(async () => {
         const n = Object.values(PAGES).flatMap((x) => x.nodes as { id: string }[]).find((x) => x.id === variables.id);
         return res.end(JSON.stringify({ data: { request: n ?? null } }));
       }
+      if (query.includes('ScopeLaceRequestFull')) {
+        fullReads.push(String(variables.id));
+        const n = Object.values(PAGES).flatMap((x) => x.nodes as { id: string }[]).find((x) => x.id === variables.id);
+        // Request 8 has an answer too large to read, as a video in the history would.
+        if (variables.id === '8') return res.end('x'.repeat(ANSWER_LIMIT + 1));
+        return res.end(JSON.stringify({ data: { request: n ?? null } }));
+      }
+      if (query.includes('ScopeLaceRequestsEnd')) return res.end(JSON.stringify({ data: { requests: { pageInfo: { endCursor: 'c9' } } } }));
       if (query.includes('renameReplaySession')) return res.end(JSON.stringify({ data: { renameReplaySession: { session: { id: 'rs1' } } } }));
       const page = PAGES[String(variables.after ?? 'start')] ?? { nodes: [], next: null };
       res.end(JSON.stringify({ data: { requests: { pageInfo: { hasNextPage: !!page.next, endCursor: page.next ?? page.end ?? variables.after ?? null }, edges: page.nodes.map((n) => ({ node: n })) } } }));
@@ -147,6 +159,22 @@ describe('Caido sync', () => {
     expect(again.body.fetched).toBe(0);
   });
 
+  it('reads in full only what is in scope, and gets past an answer too large to read', async () => {
+    expect(fullReads.sort()).toEqual(['1', '3']);
+    PAGES['c3'] = { nodes: [node('8', 'api.shoplab.test', '/api/video'), node('4', 'api.shoplab.test', '/api/orders/1004')], next: null, end: 'c4' };
+    const res = await send('post', '/api/programs/shoplab-local/caido/sync').expect(201);
+    // The large one still comes in, without its answer; the sync reaches the end.
+    expect(res.body).toMatchObject({ fetched: 2, caughtUp: true, tooLarge: 0, summary: { kept: 2 } });
+    expect(res.body.state.cursor).toBe('c4');
+    delete PAGES['c3'];
+  });
+
+  it('can start from now, leaving older history in Caido', async () => {
+    const res = await send('post', '/api/programs/shoplab-local/caido/skip-history').expect(201);
+    expect(res.body.cursor).toBe('c9');
+    expect((await send('post', '/api/programs/shoplab-local/caido/sync').expect(201)).body.fetched).toBe(0);
+  });
+
   it('respects the kill switch', async () => {
     await send('post', '/api/programs/shoplab-local/kill-switch').send({ on: true }).expect(201);
     await send('post', '/api/programs/shoplab-local/caido/sync').expect(409);
@@ -179,6 +207,8 @@ describe('Open in Caido Replay', () => {
 
   it('puts the real session back from Caido\'s original, keeps your edit, and records counts only', async () => {
     await send('put', '/api/caido/token').send({ token: TOKEN }).expect(200);
+    // Caido's own copy is under test here and below: no values kept by ScopeLace.
+    await send('put', '/api/programs/shoplab-local/session-values').send({ enabled: false }).expect(200);
     const xs = (await get('/api/programs/shoplab-local/exchanges?take=50').expect(200)).body as { id: string; path: string }[];
     const src = xs.find((x) => x.path === '/api/orders/1001')!;
     const one = (await get(`/api/programs/shoplab-local/exchanges/${src.id}`).expect(200)).body as { entry: { _caidoId?: string; request: { headers: { name: string; value: string }[] } } };

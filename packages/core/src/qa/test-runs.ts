@@ -266,7 +266,7 @@ export function parseGate(v: unknown): ReleaseGate {
 
 /** A suite tag: lowercase, words joined by dashes. */
 export function normTag(t: string): string {
-  return t.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  return t.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|(?<!-)-+$/g, '').slice(0, 40);
 }
 
 /* ---- CSV, for test case import from TestRail, Xray, Zephyr or a spreadsheet ---- */

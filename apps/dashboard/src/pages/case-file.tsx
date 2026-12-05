@@ -15,9 +15,11 @@ import { FLAG_TEXT } from '../components/graph/insight';
 import { Button, cn, ErrorNote, Method, Panel, Skeleton, StatusCode } from '../components/ui';
 import { adviceApi, aiApi, api, type CaseFile, type EndpointInsight, type EvidenceRole, findingsApi, graphApi, type Hypothesis, insightApi, type RequestAdvice, type RuleMatchRow, rulesApi } from '../lib/api';
 import { fmtTime } from '../lib/format';
-import { curlCommand, hasMasked, rawRequest } from '../lib/http-text';
+import { curlCommand, rawRequest } from '../lib/http-text';
 import { EDGE_STYLE } from './relations';
 import { ConnectionBoard } from '../components/graph/connection-board';
+import { RealValuesNote } from '../components/real-values-note';
+import { useRealValues } from '../lib/real-values';
 
 type Tab = 'overview' | 'requests' | 'access' | 'ideas' | 'signals';
 // Requests first: testing an endpoint starts from what was captured.
@@ -153,14 +155,14 @@ function OverviewTab({ programId, c, embedded = false }: { programId: string; c:
         <p className="mt-4 rounded-xl border border-dashed border-line px-4 py-5 text-sm text-dim">No other endpoint is linked to this one yet: no shared token, credential or object ID was seen. Links appear as more traffic is captured.</p>
       ) : (
         <div className="mt-4 grid gap-4 2xl:grid-cols-[minmax(0,1fr)_20rem]">
-          <section aria-label="Connections">
+          <section aria-label="Connections" className="min-w-0">
             <div className="mb-2 flex items-baseline justify-between">
               <h2 className="text-base font-semibold text-ink">Connections</h2>
               <span className="text-xs text-faint">{new Set(c.related.map((r) => r.endpoint.id)).size} endpoints linked · grouped by how they are linked</span>
             </div>
             <ConnectionBoard center={e} related={c.related} selected={sel} onSelect={(id) => setSel(sel === id ? null : id)} params={params} />
           </section>
-          <aside aria-label="Connection evidence" className="hud self-start px-4 py-4">
+          <aside aria-label="Connection evidence" className="hud min-w-0 self-start px-4 py-4">
             {picked ? (
               <>
                 <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-violet">Observed association</div>
@@ -170,7 +172,7 @@ function OverviewTab({ programId, c, embedded = false }: { programId: string; c:
                     <li key={i} className="rounded-lg border border-line bg-raised p-2.5">
                       <div className="text-xs font-semibold" style={{ color: EDGE_STYLE[r.kind].color }}>{r.direction === 'issued-by' ? 'Its credential is used here' : EDGE_STYLE[r.kind].label}</div>
                       <p className="mt-0.5 text-[11px] text-dim">{EDGE_STYLE[r.kind].describe}</p>
-                      {r.evidence.length > 0 && <div className="mt-1.5 flex flex-wrap gap-1">{r.evidence.slice(0, 6).map((v) => <code key={v} className="rounded border border-line px-1 font-mono text-[11px] text-ink">{v}</code>)}</div>}
+                      {r.evidence.length > 0 && <div className="mt-1.5 flex flex-wrap gap-1">{r.evidence.slice(0, 6).map((v) => <code key={v} title={v} className="max-w-full truncate rounded border border-line px-1 font-mono text-[11px] text-ink">{v}</code>)}</div>}
                     </li>
                   ))}
                 </ul>
@@ -200,7 +202,7 @@ function OverviewTab({ programId, c, embedded = false }: { programId: string; c:
             {params.length > 0 && (
               <div className="mt-4 border-t border-line pt-3">
                 <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-faint">Parameters</div>
-                <div className="mt-1.5 flex flex-wrap gap-1">{params.map((p) => <code key={p} className="rounded bg-raised px-1.5 py-0.5 font-mono text-[11px] text-dim">{p}</code>)}</div>
+                <div className="mt-1.5 flex flex-wrap gap-1">{params.map((p) => <code key={p} title={p} className="max-w-full truncate rounded bg-raised px-1.5 py-0.5 font-mono text-[11px] text-dim">{p}</code>)}</div>
               </div>
             )}
           </aside>
@@ -237,6 +239,7 @@ function RequestsTab({ programId, c }: { programId: string; c: CaseFile }) {
   const [open, setOpen] = useState<string | null>(wanted.get('request') ?? c.recent[0]?.id ?? null);
   const [pick, setPick] = useState<string[]>([]);
   const x = useQuery({ queryKey: ['program', programId, 'exchange', open], queryFn: () => api.exchange(programId, open!), enabled: Boolean(open) });
+  const real = useRealValues(programId, x.data);
   const togglePick = (id: string) => setPick((p) => (p.includes(id) ? p.filter((v) => v !== id) : [...p.slice(-1), id]));
   return (
     <div className="grid gap-4 lg:grid-cols-[22rem_1fr] lg:items-start">
@@ -266,23 +269,19 @@ function RequestsTab({ programId, c }: { programId: string; c: CaseFile }) {
       <div className="min-w-0 space-y-4">
         <StatusTimeline programId={programId} endpointId={c.endpoint.id} />
         <SentAgain programId={programId} endpointId={c.endpoint.id} />
-        {x.data && (
+        {real.shown && (
           <>
             <div className="flex flex-wrap items-center gap-2">
-              <CopyButton text={rawRequest(x.data)} label="Copy for Caido Replay" />
-              <CopyButton text={curlCommand(x.data)} label="Copy as curl" />
-              <Link to={`/p/${programId}/traffic?endpointId=${x.data.endpointId}&open=${x.data.id}`} className="text-xs text-dim hover:text-accent">Open in Traffic →</Link>
+              <CopyButton text={rawRequest(real.shown)} label="Copy for Caido Replay" />
+              <CopyButton text={curlCommand(real.shown)} label="Copy as curl" />
+              <Link to={`/p/${programId}/traffic?endpointId=${real.shown.endpointId}&open=${real.shown.id}`} className="text-xs text-dim hover:text-accent">Open in Traffic →</Link>
             </div>
-            <AddEvidence programId={programId} endpointId={c.endpoint.id} exchangeId={x.data.id} />
-            {hasMasked(rawRequest(x.data)) && (
-              <p className="text-xs text-dim">
-                Values shown as [REDACTED:…] were masked before storage, and Copy as curl copies them as they are, so that command answers 401. To send it as a user, use the editor below: it fills them in from Caido&apos;s own copy, or from your test accounts.
-              </p>
-            )}
-            <Panel title="Request"><HttpView exchange={x.data} part="request" className="max-h-80" /></Panel>
-            <Panel title="Edit a copy for your proxy"><RequestEditor key={x.data.id} initial={rawRequest(x.data).replace(/\r\n/g, '\n')} programId={programId} url={x.data.url} exchangeId={x.data.id} /></Panel>
-            <Panel title={`Response · ${x.data.status}`}><HttpView exchange={x.data} part="response" className="max-h-[28rem]" /></Panel>
-            <AskAboutRequest key={x.data.id} programId={programId} endpointId={c.endpoint.id} exchangeId={x.data.id} />
+            <AddEvidence programId={programId} endpointId={c.endpoint.id} exchangeId={real.shown.id} />
+            <RealValuesNote state={real} />
+            <Panel title="Request"><HttpView exchange={real.shown} part="request" className="max-h-80" /></Panel>
+            <Panel title="Edit a copy for your proxy"><RequestEditor key={`${real.shown.id}-${real.real}`} initial={rawRequest(real.shown).replace(/\r\n/g, '\n')} programId={programId} url={real.shown.url} exchangeId={real.shown.id} /></Panel>
+            <Panel title={`Response · ${real.shown.status}`}><HttpView exchange={real.shown} part="response" className="max-h-[28rem]" /></Panel>
+            <AskAboutRequest key={real.shown.id} programId={programId} endpointId={c.endpoint.id} exchangeId={real.shown.id} />
           </>
         )}
         {!open && <p className="text-sm text-dim">No requests captured for this endpoint.</p>}

@@ -16,7 +16,7 @@ QA teams get a QA mode with the same engine and plain names: endpoints to
 test, test cases (written, imported, suggested or from JUnit and Newman runs),
 defects with retest, test runs per build and a release gate that can fail CI.
 
-> **Version 1.1.0.** The checks run in CI on macOS, Linux and Windows. Hands-on testing of this version on Windows is still to come.
+> **Version 1.1.1.** The checks run in CI on macOS, Linux and Windows. Hands-on testing of this version on Windows is still to come.
 > What is in it and what comes next: [docs/status.md](docs/status.md).
 
 ![ScopeLace: drop a result file, get leads](docs/demo/scopelace-demo.gif)
@@ -126,7 +126,10 @@ Each of these has tests that show the unsafe case is refused.
 - **Secrets masked.** Auth headers, cookies, secret-named fields and
   well-known token formats (JWT, AWS, GitHub, GitLab, Slack, npm, private
   keys…) are stored as fingerprints, so you can follow a credential without
-  keeping it.
+  keeping it. The real values of captured requests are also kept in a separate
+  local file (not encrypted), so your own request views show them and requests
+  open in your proxy ready to send. Reports, exports, backups and AI stay
+  masked, and you can switch keeping off per program.
 - **Kill switch and expiry.** One click stops all processing for a program,
   and an expired authorization stops it too.
 - **Step-up.** Your password again before anything leaves the machine or a

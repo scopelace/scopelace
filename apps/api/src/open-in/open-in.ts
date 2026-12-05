@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { BadRequestException, Body, ConflictException, Controller, Inject, Injectable, NotFoundException, Param, Post, ServiceUnavailableException } from '@nestjs/common';
-import { applyAccount, checkScope, collectSecrets, markersIn, type OriginalRequest, restoreMarkers } from '@scopelace/core';
+import { BadRequestException, Body, ConflictException, Controller, Get, Inject, Injectable, NotFoundException, Param, Post, ServiceUnavailableException } from '@nestjs/common';
+import { applyAccount, checkScope, collectSecrets, markersIn, type OriginalRequest, type Redactor, restoreMarkers } from '@scopelace/core';
+import { SessionValuesStore } from './session-values';
 import { TestAccountsStore } from './test-accounts';
-import { loadFingerprintKey } from '../common/redactor.provider';
+import { loadFingerprintKey, REDACTOR } from '../common/redactor.provider';
 import { APP_CONFIG, type AppConfig } from '../config';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -59,18 +60,18 @@ export class OpenInService {
     private readonly audit: AuditService,
     private readonly prisma: PrismaService,
     private readonly accounts: TestAccountsStore,
+    private readonly sessionValues: SessionValuesStore,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    @Inject(REDACTOR) private readonly redactor: Redactor,
   ) {}
 
   /**
    * Real values for the masked ones, from Caido's own copies of the requests:
    * the one this request was edited from, and any capture that holds a marker
-   * you put in (another user's session, for example). In memory only; never
-   * stored, logged or shown in ScopeLace.
+   * you put in (another user's session, for example). In memory only.
    */
-  private async fillFromCaido(programId: string, exchangeId: string, raw: string): Promise<{ raw: string; restored: number; stillMasked: number }> {
-    const markers = markersIn(raw);
-    if (!markers.length) return { raw, restored: 0, stillMasked: 0 };
+  private async secretsFromCaido(programId: string, exchangeId: string, markers: string[]): Promise<Map<string, string>> {
+    if (!markers.length) return new Map();
     const ex = await this.prisma.exchange.findFirst({ where: { id: exchangeId, programId }, select: { entry: true } });
     if (!ex) throw new NotFoundException('The request this was edited from is not in this program');
     const ids = new Set<string>();
@@ -83,7 +84,6 @@ export class OpenInService {
         if (typeof e._caidoId === 'string') ids.add(e._caidoId);
       }
     }
-    if (!ids.size) return { raw, restored: 0, stillMasked: markers.length };
     const originals: OriginalRequest[] = [];
     for (const id of [...ids].slice(0, 8)) {
       try {
@@ -93,8 +93,29 @@ export class OpenInService {
         // Caido not reachable or the request was deleted there: those values stay masked.
       }
     }
-    const out = restoreMarkers(raw, collectSecrets(loadFingerprintKey(this.config.dataDir), originals));
-    return { raw: out.text, restored: out.restored, stillMasked: out.missing.length };
+    return originals.length ? collectSecrets(loadFingerprintKey(this.config.dataDir), originals) : new Map();
+  }
+
+  /**
+   * The real values behind one captured request's markers, for your own request
+   * view: kept values first, then Caido's original. Nothing for a program that
+   * switched keeping off, or while its kill switch is on.
+   */
+  async realValues(programId: string, exchangeId: string) {
+    const scope = await this.programs.scopeOf(programId);
+    const ex = await this.prisma.exchange.findFirst({ where: { id: exchangeId, programId }, select: { entry: true } });
+    if (!ex) throw new NotFoundException('No such request in this program');
+    const markers = markersIn(JSON.stringify((ex.entry as { request?: unknown }).request ?? {}));
+    if (scope.killSwitch || !this.sessionValues.enabled(programId)) return { enabled: false, values: {}, stillMasked: markers.length };
+    const kept = this.sessionValues.values(programId);
+    const missing = markers.filter((m) => !kept.has(m));
+    const caido = await this.secretsFromCaido(programId, exchangeId, missing);
+    const values: Record<string, string> = {};
+    for (const m of markers) {
+      const v = kept.get(m) ?? caido.get(m);
+      if (v !== undefined) values[m] = v;
+    }
+    return { enabled: true, values, stillMasked: markers.length - Object.keys(values).length };
   }
 
   async open(programId: string, body: { tool?: unknown; raw?: unknown; url?: unknown; name?: unknown; exchangeId?: unknown; account?: unknown }) {
@@ -117,16 +138,20 @@ export class OpenInService {
     // "As" one of your test accounts: its session replaces the request's before anything else.
     const as = typeof body.account === 'string' && body.account && body.account !== 'none' ? this.accounts.get(programId, body.account) : undefined;
     const swapped = as ? applyAccount(masked, as.headers, 'as') : { raw: masked, applied: 0 };
-    // Edited from a captured request: put the real session values back from Caido's originals.
-    const caido = typeof body.exchangeId === 'string' && body.exchangeId ? await this.fillFromCaido(programId, body.exchangeId, swapped.raw) : { raw: swapped.raw, restored: 0, stillMasked: markersIn(swapped.raw).length };
+    // Values this program keeps for the proxy come first.
+    const kept = restoreMarkers(swapped.raw, this.sessionValues.values(programId));
+    // Edited from a captured request: put the other real session values back from Caido's originals.
+    const originals = typeof body.exchangeId === 'string' && body.exchangeId ? await this.secretsFromCaido(programId, body.exchangeId, markersIn(kept.text)) : new Map<string, string>();
+    const fromCaido = restoreMarkers(kept.text, originals);
+    const caido = { raw: fromCaido.text, restored: fromCaido.restored, stillMasked: markersIn(fromCaido.text).length };
     // What is still masked (captured outside Caido) comes from your default test account.
     const filler = body.account === 'none' ? undefined : (as ?? this.accounts.fallback(programId));
     const filled = caido.stillMasked && filler ? applyAccount(caido.raw, filler.headers, 'fill') : { raw: caido.raw, applied: 0 };
     const raw = filled.raw;
-    const fill = { restored: caido.restored + filled.applied, stillMasked: markersIn(raw).length, account: (as ?? (filled.applied ? filler : undefined))?.name };
+    const fill = { restored: kept.restored + caido.restored + filled.applied, stillMasked: markersIn(raw).length, account: (as ?? (filled.applied ? filler : undefined))?.name };
     const secure = u.protocol === 'https:';
     const port = Number(u.port) || (secure ? 443 : 80);
-    const name = (typeof body.name === 'string' && body.name.trim() ? body.name.trim() : `ScopeLace ${masked.split(' ', 2).join(' ')}`).slice(0, 80);
+    const name = (typeof body.name === 'string' && body.name.trim() ? body.name.trim() : this.redactor.text(`ScopeLace ${masked.split(' ', 2).join(' ').split('?')[0]}`)).slice(0, 80);
     let result: Record<string, unknown>;
     if (body.tool === 'copy') {
       // For ZAP and anything else you paste into: the request with real values, to your clipboard only.
@@ -152,6 +177,11 @@ export class OpenInService {
 @Controller('programs/:programId')
 export class OpenInController {
   constructor(private readonly svc: OpenInService) {}
+
+  @Get('exchanges/:exchangeId/real-values')
+  realValues(@Param('programId') programId: string, @Param('exchangeId') exchangeId: string) {
+    return this.svc.realValues(programId, exchangeId);
+  }
 
   @Post('open-in')
   open(@Param('programId') programId: string, @Body() body: Record<string, unknown>) {

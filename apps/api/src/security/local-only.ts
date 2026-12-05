@@ -38,3 +38,12 @@ export function localOnly(config: AppConfig) {
     next();
   };
 }
+
+/**
+ * Every query parameter has one value here. A repeated one arrives as a list,
+ * which code expecting text must never see, so the request is refused.
+ */
+export function singleQueryValues(req: Request, res: Response, next: NextFunction): void {
+  if (Object.values(req.query).every((v) => typeof v === 'string')) return next();
+  res.status(400).json({ statusCode: 400, error: 'Bad Request', message: 'Give each query parameter once' });
+}

@@ -10,14 +10,16 @@ export function CaidoPanel({ programId, bare = false }: { programId: string; bar
   const qc = useQueryClient();
   const [token, setToken] = useState('');
   const status = useQuery({ queryKey: ['caido-status'], queryFn: caidoApi.status, refetchInterval: 30_000 });
-  const state = useQuery({ queryKey: ['program', programId, 'caido'], queryFn: () => caidoApi.state(programId) });
+  const [pressed, setPressed] = useState(false);
+  const state = useQuery({ queryKey: ['program', programId, 'caido'], queryFn: () => caidoApi.state(programId), refetchInterval: (q) => (pressed || q.state.data?.running || q.state.data?.watch ? 3_000 : false) });
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['caido-status'] });
     void qc.invalidateQueries({ queryKey: ['program', programId] });
   };
   const save = useMutation({ mutationFn: () => caidoApi.setToken(token), onSuccess: () => { setToken(''); refresh(); } });
   const clear = useMutation({ mutationFn: caidoApi.clearToken, onSuccess: refresh });
-  const sync = useMutation({ mutationFn: () => caidoApi.sync(programId), onSuccess: refresh });
+  const sync = useMutation({ mutationFn: () => caidoApi.sync(programId), onMutate: () => setPressed(true), onSettled: () => { setPressed(false); refresh(); } });
+  const skip = useMutation({ mutationFn: () => caidoApi.skipHistory(programId), onSuccess: refresh });
   const watch = useMutation({ mutationFn: (on: boolean) => caidoApi.watch(programId, on), onSuccess: refresh });
   const s = status.data;
   const st = state.data;
@@ -78,9 +80,12 @@ export function CaidoPanel({ programId, bare = false }: { programId: string; bar
         <label className="inline-flex items-center gap-2 text-sm">
           <input type="checkbox" disabled={!ready} checked={st?.watch ?? false} onChange={(e) => watch.mutate(e.target.checked)} /> Keep syncing (every 15 s)
         </label>
+        <Button disabled={!ready || sync.isPending || Boolean(st?.running) || skip.isPending} onClick={() => skip.mutate()} title="What Caido already holds is not read; new requests are">Skip older history</Button>
       </div>
-      {sync.data && <p className="mt-2 text-sm text-dim">Fetched {sync.data.fetched} new requests from Caido; kept {sync.data.summary?.kept ?? 0}, refused {sync.data.summary?.refused.total ?? 0}.</p>}
-      <div className="mt-2"><ErrorNote error={save.error ?? sync.error ?? watch.error ?? clear.error} /></div>
+      {st?.running && <p className="mt-2 text-sm text-dim" role="status">Reading Caido&apos;s history: {st.running.read.toLocaleString()} requests read, {st.running.kept.toLocaleString()} kept so far…</p>}
+      {skip.isSuccess && <p className="mt-2 text-sm text-dim" role="status">Older history skipped. Browse again, then sync.</p>}
+      {sync.data && <p className="mt-2 text-sm text-dim">Fetched {sync.data.fetched} new requests from Caido; kept {sync.data.summary?.kept ?? 0}, refused {sync.data.summary?.refused.total ?? 0}.{sync.data.tooLarge ? ` ${sync.data.tooLarge} too large or damaged to read.` : ''}</p>}
+      <div className="mt-2"><ErrorNote error={save.error ?? skip.error ?? sync.error ?? watch.error ?? clear.error} /></div>
       <p className="mt-3 text-xs text-faint">The token is stored in ScopeLace's data folder with owner-only permissions and is never shown again. Every request still passes this program's scope and redaction. Requests you resend from Caido Replay come back with the next sync and show up in Back from Proxy.</p>
     </Wrap>
   );

@@ -98,7 +98,7 @@ export function FocusView({ programId, edges, byId, style, focus, setFocus }: {
         {ep ? (
           <>
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-base font-semibold text-ink"><Method m={ep.method} /><span className="font-mono text-sm">{ep.pathTemplate}</span></h2>
+              <h2 className="flex min-w-0 items-center gap-2 text-base font-semibold text-ink"><Method m={ep.method} /><span className="min-w-0 break-all font-mono text-sm">{ep.pathTemplate}</span></h2>
               <span className="text-xs text-faint">{hood.pairs.size} linked · grouped by how they are linked</span>
             </div>
             <AccessDiagram programId={programId} endpointId={ep.id} />

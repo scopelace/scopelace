@@ -134,7 +134,7 @@ them.
 
 ### Real values for a replay (Open in Caido Replay / Burp Repeater)
 
-ScopeLace stores only masked values. When you open a request that was
+The database holds only masked values. When you open a request that was
 captured through Caido in Caido Replay or Burp Repeater, the API asks your
 local Caido (reading only; the one thing it writes is a new Replay tab when you press Open in Replay, and it never presses Send) for its original of that request, and of other
 captures holding a masked value you put in (another test user's session),
@@ -158,6 +158,20 @@ fills headers that are still masked; picking an account opens the request
 as that user, replacing its session. **Copy** in the request editor puts the
 filled request on the clipboard (for ZAP or anything else you paste into).
 Removing a program removes its test accounts.
+
+**Keeping session values (per program, on unless switched off).** The real value
+of everything masked in the *requests* of an import is kept in `session-values/`
+in the data directory, one file per program, readable by this user only and
+**not encrypted**; at most 5,000 values, newest kept. Responses are not read for
+it. Your own request views show these values (a Hide button covers screen
+sharing; copying a shown request copies them), and opening or copying an edited
+request fills the markers from the file, or else from Caido's original, in
+memory. The database, reports, exports, backups, share and team files, searches,
+the audit log, the command-line and MCP routes and any model see only the masked
+values. Switching it off (switching on again asks for the password) removes the
+kept values; removing the program deletes the file. Anyone who can read your
+files or use your signed-in session can use those values: switch it off for a
+program that captures other people's sessions, and use full-disk encryption.
 
 ## Known limits
 

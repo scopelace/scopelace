@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { programSegment } from '../common/program-segment';
 import { readSecretFile } from '../common/secret-file';
 
 /**
@@ -6,7 +7,7 @@ import { readSecretFile } from '../common/secret-file';
  * name for this program when one is set, else the sign-in username.
  */
 export function teamName(dataDir: string, programId: string, username: string | null | undefined): string | null {
-  const raw = readSecretFile(join(dataDir, 'team', `${programId}.json`));
+  const raw = readSecretFile(join(dataDir, 'team', `${programSegment(programId)}.json`));
   if (raw) {
     try {
       const h = (JSON.parse(raw) as { handle?: unknown }).handle;

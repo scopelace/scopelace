@@ -24,7 +24,7 @@ export function oastTag(programId: string, endpointId: string, param: string): s
 
 /** The forms a tagged callback is usually pasted as. */
 export function oastPayloads(tag: string, domain: string): { label: string; value: string }[] {
-  const host = `${tag}.${domain.replace(/^\.+|\/+$/g, '').replace(/^https?:\/\//, '')}`;
+  const host = `${tag}.${domain.replace(/^\.+|(?<!\/)\/+$/g, '').replace(/^https?:\/\//, '')}`;
   return [
     { label: 'Host name', value: host },
     { label: 'HTTP URL', value: `http://${host}/` },

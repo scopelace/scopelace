@@ -8,7 +8,7 @@ import { cn } from './ui';
 const SELECT = 'rounded-lg border border-line bg-panel px-2 py-1.5 text-xs text-ink';
 
 /** The shared filter: text, host, test user, status, untested only, and saved views. */
-export function FilterBar({ programId, className }: { programId: string; className?: string }) {
+export function FilterBar({ programId, className, hostChosenElsewhere }: { programId: string; className?: string; hostChosenElsewhere?: boolean }) {
   const w = useWorkFilter(programId);
   const eps = useQuery({ queryKey: ['program', programId, 'endpoints'], queryFn: () => api.endpoints(programId) });
   const ids = useQuery({ queryKey: ['program', programId, 'identities'], queryFn: () => insightApi.identities(programId) });
@@ -19,10 +19,11 @@ export function FilterBar({ programId, className }: { programId: string; classNa
     <div className={cn('mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel/60 p-2', className)} role="search" aria-label="Filter">
       <Filter className={cn('ml-1 h-4 w-4', w.active ? 'text-accent' : 'text-faint')} aria-hidden />
       <input aria-label="Filter text" value={f.q} onChange={(e) => w.set({ q: e.target.value })} placeholder="Path, method, host…" className="w-48 rounded-lg border border-line bg-panel px-2 py-1.5 text-xs" />
-      <select aria-label="Host" value={f.host ?? ''} onChange={(e) => w.set({ host: e.target.value || null })} className={SELECT}>
+      {/* A page with its own host choice shows this one only while a saved filter holds a host. */}
+      {(!hostChosenElsewhere || f.host) && <select aria-label="Host" value={f.host ?? ''} onChange={(e) => w.set({ host: e.target.value || null })} className={SELECT}>
         <option value="">All hosts</option>
         {hosts.map((h) => <option key={h} value={h}>{h}</option>)}
-      </select>
+      </select>}
       <select aria-label="Test user" value={f.user ?? ''} onChange={(e) => w.set({ user: e.target.value || null })} className={SELECT}>
         <option value="">Any test user</option>
         {(ids.data ?? []).map((i) => <option key={i.id} value={i.id}>{i.label}</option>)}

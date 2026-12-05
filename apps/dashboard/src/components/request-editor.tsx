@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Check, ClipboardCopy, ExternalLink, KeyRound, RotateCcw } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { openInApi } from '../lib/api';
-import { TestAccountsManager, useTestAccounts } from './test-accounts';
+import { KeepSessionValues, TestAccountsManager, useTestAccounts } from './test-accounts';
 import { Button, cn, ErrorNote } from './ui';
 
 /*
@@ -99,10 +99,11 @@ export function RequestEditor({ initial, programId, url, exchangeId }: { initial
             ))}
           </div>
           <button type="button" onClick={() => setManage(!manage)} aria-expanded={manage} className="inline-flex items-center gap-1 text-xs text-accent hover:underline"><KeyRound className="h-3.5 w-3.5" aria-hidden /> {list.length ? 'Test accounts' : 'Add a test account'}</button>
-          {masked > 0 && !as && <span className="text-[11px] text-faint">{masked} masked value{masked === 1 ? '' : 's'}: {list.some((a) => a.isDefault) || list.length === 1 ? 'filled when you open or copy' : 'filled from Caido when captured there'}</span>}
+          {masked > 0 && !as && <span className="text-[11px] text-faint">{masked} masked value{masked === 1 ? '' : 's'}: {list.some((a) => a.isDefault) || list.length === 1 ? 'filled when you open or copy' : 'filled from kept values or Caido, when available'}</span>}
         </div>
       )}
       {manage && programId && <TestAccountsManager programId={programId} onClose={() => setManage(false)} />}
+      {programId && canOpen && <KeepSessionValues programId={programId} />}
       {parts.length > 0 && (
         <div className="flex flex-wrap gap-1.5" aria-label="Parts worth changing">
           {parts.map((p, i) => (
@@ -139,7 +140,7 @@ export function RequestEditor({ initial, programId, url, exchangeId }: { initial
         </p>
       )}
       <ErrorNote error={open.error} />
-      <p className="text-[11px] text-faint">ScopeLace never sends. Real values come from Caido's own copy or your test accounts, only into the tab or your clipboard, and are never stored with the traffic. The answer comes back through the proxy sync and shows in Back from Proxy.</p>
+      <p className="text-[11px] text-faint">ScopeLace never sends. Real values come from kept session values (unless switched off), Caido's own copy or your test accounts, only into the tab or your clipboard, and are never stored with the traffic. The answer comes back through the proxy sync and shows in Back from Proxy.</p>
     </div>
   );
 }

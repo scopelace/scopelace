@@ -4,7 +4,7 @@
  * "status", "answers", "returns" or "responds with" count, so other numbers
  * in the sentence are never taken for a status.
  */
-const AFTER = /(?:status(?:es)?|answers?|returns?|responds? with)\s*(?:code\s*)?:?\s*((?:[1-5](?:\d\d|xx))(?:\s*(?:,|\/|\bor\b)\s*(?:[1-5](?:\d\d|xx)))*)/gi;
+const AFTER = /(?:status(?:es)?|answers?|returns?|responds? with)\s*(?:code\s*)?(?::\s*)?((?:[1-5](?:\d\d|xx))(?:\s*(?:,|\/|\bor\b)\s*(?:[1-5](?:\d\d|xx)))*)/gi;
 
 export function expectedStatuses(text: string | null | undefined): string[] {
   const found = [...(text ?? '').matchAll(AFTER)].flatMap((m) => m[1]!.toLowerCase().match(/[1-5](?:\d\d|xx)/g) ?? []);

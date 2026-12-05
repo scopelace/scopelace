@@ -25,7 +25,7 @@ export const RULE_TARGETS = [
 export const RULE_OPS = ['contains', 'not-contains', 'equals', 'not-equals', 'regex', 'exists', 'missing', 'gt', 'lt', 'in'] as const;
 
 const MAX_PATTERN = 200;
-/** Nested quantifiers like (a+)+ or (a|a)* can take exponential time; refuse them. */
+/** Nested quantifiers like (a+)+ can take exponential time; refuse them. Overlapping choices like (a|a)* are not detected. */
 const NESTED_QUANTIFIER = /\((?:[^()\\]|\\.)*[+*}](?:[^()\\]|\\.)*\)\s*[+*{?]/;
 
 export function safeRegex(pattern: string, flags = 'i'): RegExp {

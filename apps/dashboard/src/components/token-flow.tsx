@@ -113,8 +113,9 @@ export function TokenFlows({ flows, byId, insight, identities, selected, onSelec
                     const e = ep(u.endpointId)!;
                     const next = (issues.get(u.endpointId) ?? []).filter((x) => x !== f);
                     return (
-                      <li key={u.endpointId} className="flex min-w-0 flex-wrap items-center gap-1 sm:flex-nowrap">
-                        <div className="min-w-0 flex-1">
+                      <li key={u.endpointId} className="flex min-w-0 flex-wrap items-center gap-1">
+                        {/* The path keeps its room; a badge that no longer fits goes below instead of hiding it. */}
+                        <div className="min-w-[16rem] max-w-full flex-1">
                           <EndpointRow method={e.method} path={e.pathTemplate} full={e.pathTemplate} hits={u.requests} insight={insight.get(u.endpointId)} identities={identities} selected={selected === u.endpointId} onSelect={() => onSelect(u.endpointId)} />
                         </div>
                         {next.slice(0, 1).map((x) => (

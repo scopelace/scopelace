@@ -10,6 +10,7 @@ import { REVIEW_COLOR } from '../components/graph/insight';
 const REVIEW_LABEL = { untested: 'Not tested', testing: 'Testing', tested: 'Tested', skip: 'Skipped' } as const;
 import { matchesFilter, useWorkFilter } from '../lib/work-filter';
 import { ThreePane } from '../components/workbench';
+import { readablePath } from '../lib/readable-path';
 
 /** j / k (or ↓ / ↑) move through a list, unless you are typing in a field. */
 export function useListKeys(ids: string[], current: string | null, select: (id: string) => void) {
@@ -44,7 +45,7 @@ function SideBySide({ programId, rows, selected, select, insight }: { programId:
           >
             <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: REVIEW_COLOR[insight.get(e.id)?.review ?? 'untested'] }} title={REVIEW_LABEL[insight.get(e.id)?.review ?? 'untested']} aria-label={REVIEW_LABEL[insight.get(e.id)?.review ?? 'untested']} role="img" />
             <Method m={e.method} />
-            <span className="min-w-0 flex-1 truncate font-mono text-xs">{e.pathTemplate}</span>
+            <span className="min-w-0 flex-1 truncate font-mono text-xs" title={e.pathTemplate}>{readablePath(e.pathTemplate)}</span>
             {(insight.get(e.id)?.confirmed ?? 0) > 0 && <span className="rounded bg-bad/15 px-1 font-mono text-[10px] text-bad" title="Confirmed findings">{insight.get(e.id)!.confirmed}</span>}
             <span className="text-[11px] tabular-nums text-faint">{e.hitCount}</span>
           </button>

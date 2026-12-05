@@ -86,6 +86,10 @@ test('v0.1 walkthrough: program, preview, import, explore, kill switch', async (
   await expect(page.locator('tbody tr')).toHaveCount(6);
   await page.getByRole('row', { name: /\/api\/orders\/1001/ }).click();
   const detail = page.getByRole('complementary', { name: 'Request detail' });
+  // Your own view shows the real values; Hide puts the masks back, for screen sharing.
+  await expect(detail.getByRole('status').filter({ hasText: /real values? shown/ })).toBeVisible();
+  await expect(detail).toContainText('FAKE');
+  await detail.getByRole('button', { name: 'Hide', exact: true }).click();
   await expect(detail.getByTitle(/Masked jwt/)).toBeVisible();
   await page.screenshot({ path: join(shots, '03-traffic-detail.png'), fullPage: true });
   await expect(page.locator('body')).not.toContainText('FAKE');
@@ -620,10 +624,10 @@ test('map cards follow the shared filter with a saved view; flows list a credent
   await expect(page.getByLabel('Filter text')).toHaveValue('orders');
   await page.getByRole('button', { name: 'Clear' }).click();
 
-  // Find an endpoint on the map narrows the cards to it.
+  // The shared filter narrows the map's cards: the map has no second search of its own.
   await page.goto('/p/shoplab-local/map');
   await expect(rows.first()).toBeVisible();
-  await page.getByRole('toolbar', { name: 'Map options' }).getByLabel('Find an endpoint').fill('orders');
+  await page.getByLabel('Filter text').fill('orders');
   await expect.poll(() => rows.count()).toBeLessThan(all);
   await expect(map.getByRole('listitem', { name: 'Resource /orders' })).toBeVisible();
 

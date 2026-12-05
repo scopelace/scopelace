@@ -3,6 +3,7 @@ import type { DeclaredEndpoint } from './declared.ts';
 import { UnsafeXmlError } from './burp.ts';
 import { MAX_LINES, bare, firstJson, httpUrl, isObj, num, type Obj, records, str, when } from './tool-helpers.ts';
 import type { Severity, ToolFinding, ToolLead, ToolResults } from './tools.ts';
+import { declaresEntities, elements } from './xml-text.ts';
 
 /**
  * More readers: code scanners (SARIF), recon (subfinder, dnsx, nmap, archived
@@ -409,14 +410,14 @@ export const looksLikeNmap = (text: string) => /<nmaprun\b/i.test(text.slice(0, 
 const attr = (tag: string, name: string) => new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1];
 
 export function parseNmap(text: string): ToolResults {
-  if (/<!DOCTYPE[^>]*\[|<!ENTITY/i.test(text)) throw new UnsafeXmlError('XML with ENTITY declarations is refused');
+  if (declaresEntities(text)) throw new UnsafeXmlError('XML with ENTITY declarations is refused');
   const leads: ToolLead[] = [];
-  for (const hostXml of (text.match(/<host\b[\s\S]*?<\/host>/g) ?? []).slice(0, 5000)) {
+  for (const hostXml of elements(text, /<host\b/g, '</host>').slice(0, 5000)) {
     const addr = attr(/<address\b[^>]*>/.exec(hostXml)?.[0] ?? '', 'addr');
     const name = attr(/<hostname\b[^>]*>/.exec(hostXml)?.[0] ?? '', 'name');
     const host = hostOnly(name) ?? hostOnly(addr);
     if (!host) continue;
-    for (const portXml of hostXml.match(/<port\b[\s\S]*?<\/port>/g) ?? []) {
+    for (const portXml of elements(hostXml, /<port\b/g, '</port>')) {
       const state = attr(/<state\b[^>]*>/.exec(portXml)?.[0] ?? '', 'state');
       if (state !== 'open') continue;
       const portTag = /<port\b[^>]*>/.exec(portXml)?.[0] ?? '';

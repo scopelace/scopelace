@@ -14,7 +14,7 @@ const MAX_TOKENS = 10;
  * through the same import as a file: scope check, redaction, deduplication.
  */
 /** Tools allowed to name themselves in X-ScopeLace-Source when pushing live traffic. */
-export const INGEST_SOURCES = ['browser', 'burp', 'burp-repeater', 'zap', 'zap-manual'] as const;
+export const INGEST_SOURCES = ['browser', 'burp', 'burp-repeater', 'caido-send', 'burp-send', 'zap-send', 'zap', 'zap-manual'] as const;
 
 @Injectable()
 export class IngestService {
@@ -101,6 +101,8 @@ export class IngestService {
     const name = `${origin}-${new Date().toISOString().replace(/[:.]/g, '-')}.har`;
     const s = await this.imports.importFile(row.programId, { originalname: name, buffer: body }, false, origin);
     await this.prisma.ingestToken.update({ where: { id: row.id }, data: { uses: { increment: 1 }, lastUsedAt: new Date() } });
-    return { programId: row.programId, kept: s.kept, duplicates: s.duplicates, refused: s.refused.total, filtered: s.filtered?.total ?? 0 };
+    // Requests picked by hand in a tool: name their Analysis screens, so it can link there.
+    const analyze = s.endpointIds?.map((id) => `/p/${row.programId}/analyze/${id}`);
+    return { programId: row.programId, kept: s.kept, duplicates: s.duplicates, refused: s.refused.total, filtered: s.filtered?.total ?? 0, ...(analyze && { analyze }) };
   }
 }

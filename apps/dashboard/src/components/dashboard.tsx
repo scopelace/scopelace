@@ -113,7 +113,7 @@ function TransportTrace({ beats, now, alive }: { beats: number[]; now: number; a
 
 /** How each way in is called on screen; tool readers show under their own name. */
 const SOURCE_LABEL: Record<string, string> = {
-  browser: 'Browser extension', burp: 'Burp extension', 'burp-repeater': 'Burp Repeater', 'zap-manual': 'ZAP (manual requests)',
+  browser: 'Browser extension', burp: 'Burp extension', 'burp-repeater': 'Burp Repeater', 'caido-send': 'Sent from Caido', 'burp-send': 'Sent from Burp', 'zap-send': 'Sent from ZAP', 'zap-manual': 'ZAP (manual requests)',
   har: 'HAR file', 'burp-xml': 'Burp file', openapi: 'OpenAPI', postman: 'Postman', insomnia: 'Insomnia', bruno: 'Bruno', curl: 'curl', 'url-list': 'URL list', js: 'JavaScript files',
 };
 

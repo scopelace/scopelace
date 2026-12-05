@@ -1,6 +1,7 @@
 import type { EndpointInsight, Identity } from '../lib/api';
 import { GlanceView, glanceFor } from './graph/insight';
 import { cn, Method } from './ui';
+import { readablePath } from '../lib/readable-path';
 
 /*
  * The pieces the Map's card and list views share: one readable row per
@@ -41,7 +42,7 @@ export function EndpointRow({ method, path, full, hits, links, insight, identiti
   const body = (
     <>
       <Method m={method} />
-      <span className={cn('min-w-0 flex-1 truncate font-mono text-xs', faded ? 'text-faint' : 'text-ink')} title={`${method} ${full}`}>{path}</span>
+      <span className={cn('min-w-0 flex-1 truncate font-mono text-xs', faded ? 'text-faint' : 'text-ink')} title={`${method} ${full}`}>{readablePath(path)}</span>
       {note && <span className="hidden shrink-0 text-[10px] text-faint sm:inline">{note}</span>}
       {links ? <span className="shrink-0 font-mono text-[10px] text-dim" title={`${links} link${links === 1 ? '' : 's'} to other endpoints`}>{links}↔</span> : null}
       {hits !== undefined && <span className="hidden w-10 shrink-0 text-right font-mono text-[10px] text-faint sm:inline" title={`${hits} requests`}>{hits}</span>}

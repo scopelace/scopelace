@@ -410,7 +410,9 @@ export interface CaidoStatus {
   versionMatches?: boolean;
   error?: string;
 }
-export interface CaidoState { cursor: string | null; watch: boolean; imported: number; lastSyncAt: string | null; lastError: string | null }
+export interface CaidoState {
+  /** Set while a sync is reading. */
+  running?: { read: number; kept: number }; cursor: string | null; watch: boolean; imported: number; lastSyncAt: string | null; lastError: string | null }
 export interface RulePackRow {
   id: string;
   name: string;
@@ -517,6 +519,14 @@ export const testAccountsApi = {
   remove: (p: string, id: string) => call<unknown>(`/programs/${p}/test-accounts/${id}`, { method: 'DELETE' }),
 };
 
+/** Optional per program: real values of masked requests, kept aside for opening them in your proxy. */
+export const sessionValuesApi = {
+  forRequest: (p: string, exchangeId: string) => call<{ enabled: boolean; values: Record<string, string>; stillMasked: number }>(`/programs/${p}/exchanges/${exchangeId}/real-values`),
+  get: (p: string) => call<{ enabled: boolean; kept: number }>(`/programs/${p}/session-values`),
+  set: (p: string, enabled: boolean) => call<{ enabled: boolean; kept: number }>(`/programs/${p}/session-values`, json('PUT', { enabled })),
+  clear: (p: string) => call<{ enabled: boolean; kept: number }>(`/programs/${p}/session-values`, { method: 'DELETE' }),
+};
+
 export interface ZapStatus { endpoint: string; testedVersion: string; keySet: boolean; reachable?: boolean; authorized?: boolean; version?: string; versionMatches?: boolean; messages?: number; error?: string }
 export interface ZapState { lastId: number; watch: boolean; imported: number; lastSyncAt: string | null; lastError: string | null }
 export const zapApi = {
@@ -533,7 +543,8 @@ export const caidoApi = {
   setToken: (token: string) => call<unknown>('/caido/token', json('PUT', { token })),
   clearToken: () => call<unknown>('/caido/token', { method: 'DELETE' }),
   state: (programId: string) => call<CaidoState | null>(`/programs/${programId}/caido`),
-  sync: (programId: string) => call<{ fetched: number; summary: ImportSummary | null }>(`/programs/${programId}/caido/sync`, { method: 'POST' }),
+  sync: (programId: string) => call<{ fetched: number; summary: ImportSummary | null; tooLarge?: number; caughtUp?: boolean }>(`/programs/${programId}/caido/sync`, { method: 'POST' }),
+  skipHistory: (programId: string) => call<CaidoState>(`/programs/${programId}/caido/skip-history`, { method: 'POST' }),
   watch: (programId: string, on: boolean) => call<CaidoState>(`/programs/${programId}/caido/watch`, json('POST', { on })),
   /** Reads Caido's history again from the start, so hosts just added to the scope get their earlier traffic. */
   rewind: (programId: string) => call<{ fetched: number; summary: ImportSummary | null }>(`/programs/${programId}/caido/rewind`, { method: 'POST' }),

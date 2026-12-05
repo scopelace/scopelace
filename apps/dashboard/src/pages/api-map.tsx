@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUpRight, Crosshair, Link2, Maximize2, Search, X } from 'lucide-react';
+import { ArrowUpRight, Crosshair, Link2, Maximize2, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useGraphInsight } from '../components/graph/insight';
@@ -56,7 +56,6 @@ export function ApiMap({ layout = 'cards' }: { layout?: 'cards' | 'flow' }) {
   const rel = useQuery({ queryKey: ['program', programId, 'relations'], queryFn: () => graphApi.relations(programId) });
   const [hostPick, setHostPick] = useState<string | null>(null);
   const [linksOnly, setLinksOnly] = useState(false);
-  const [q, setQ] = useState('');
   // Resource cards opened past their first rows ("Show N more").
   const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
   const [flowSize, setFlowSize] = useState<FlowSize>(readFlowSize);
@@ -87,7 +86,6 @@ export function ApiMap({ layout = 'cards' }: { layout?: 'cards' | 'flow' }) {
 
   const model = useMemo(() => {
     if (!host || !eps.data) return null;
-    const needle = q.trim().toLowerCase();
     const onHost = eps.data.filter((e) => e.host === host && matchesFilter(e, insight.byId.get(e.id), work.filter));
     const ids = new Set(onHost.map((e) => e.id));
     // Token and ID links only: "same credential" links every endpoint a user called.
@@ -100,7 +98,6 @@ export function ApiMap({ layout = 'cards' }: { layout?: 'cards' | 'flow' }) {
     const groups = new Map<string, Endpoint[]>();
     for (const e of onHost) {
       if (linksOnly && !degree.get(e.id)) continue;
-      if (needle && !`${e.method} ${e.pathTemplate}`.toLowerCase().includes(needle)) continue;
       const r = resourceOf(e.pathTemplate);
       groups.set(r, [...(groups.get(r) ?? []), e]);
     }
@@ -117,7 +114,7 @@ export function ApiMap({ layout = 'cards' }: { layout?: 'cards' | 'flow' }) {
     // Start here: the five untested endpoints with the highest score, each with its reasons.
     const start = cards.flatMap((c) => c.rows).filter((e) => todo(e) && score(e) > 0).sort((a, b) => score(b) - score(a)).slice(0, 5);
     return { onHost, links, degree, cards, start };
-  }, [host, eps.data, rel.data, linksOnly, q, work.filter, insight.byId]);
+  }, [host, eps.data, rel.data, linksOnly, work.filter, insight.byId]);
 
   const byId = useMemo(() => new Map((eps.data ?? []).map((e) => [e.id, e])), [eps.data]);
   const sel = selected ? byId.get(selected) : undefined;
@@ -141,12 +138,8 @@ export function ApiMap({ layout = 'cards' }: { layout?: 'cards' | 'flow' }) {
   return (
     <div>
       <MapHeader lens={layout === 'flow' ? 'flow' : 'map'} />
-      <FilterBar programId={programId} />
+      <FilterBar programId={programId} hostChosenElsewhere />
       <div className="mb-3 flex flex-wrap items-center gap-2" role="toolbar" aria-label="Map options">
-        <label className="flex min-w-[14rem] flex-1 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-dim focus-within:border-accent/60 sm:max-w-xs">
-          <Search className="h-3.5 w-3.5" aria-hidden />
-          <input aria-label="Find an endpoint" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find an endpoint…" className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-faint" />
-        </label>
         {hosts.length > 1 && (
           <label className="flex items-center gap-2 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-dim">
             Host
@@ -182,7 +175,7 @@ export function ApiMap({ layout = 'cards' }: { layout?: 'cards' | 'flow' }) {
             <h2 className="text-sm font-semibold text-ink">Start here</h2>
             <span className="text-xs text-dim">Not tested yet and ranked highest by the queue score; the tags say why. Hover or tap a tag to read it.</span>
           </header>
-          <ol className="grid gap-x-4 gap-y-1 lg:grid-cols-2">
+          <ol className="space-y-1">
             {model.start.map((e, i) => {
               const ins = insight.byId.get(e.id);
               return (

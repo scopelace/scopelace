@@ -27,6 +27,14 @@ Works with Burp Suite Community and Professional (Montoya API, 2023.12 or newer)
 Leave **Only Burp's target scope** ticked so out-of-scope traffic never
 leaves Burp (ScopeLace refuses it anyway).
 
+## Send to ScopeLace
+
+Right-click one or more requests (history, Repeater, a message editor) →
+**Extensions → ScopeLace sync → Send to ScopeLace**. Those requests and their
+responses are copied, even while **Send traffic to ScopeLace** is off. The
+ScopeLace tab shows a link to the request's Analysis screen. **Only Burp's
+target scope** applies here too.
+
 ## Open in Burp Repeater
 
 In the request editor (endpoint page or Traffic), **Open in Burp Repeater**

@@ -3,6 +3,7 @@ import { UnsafeXmlError } from './burp.ts';
 import { rawToHarEntry } from './raw-http.ts';
 import { bare, httpUrl } from './tool-helpers.ts';
 import type { ToolFinding, ToolResults } from './tools.ts';
+import { declaresEntities, elements } from './xml-text.ts';
 
 /*
  * Commercial scanner exports: Burp Scanner issues, Acunetix and Nessus (its
@@ -19,7 +20,7 @@ const MAX_ISSUES = 20_000;
 type Sev = ToolFinding['severity'];
 
 const refuseEntities = (text: string) => {
-  if (/<!DOCTYPE[^>]*\[|<!ENTITY/i.test(text)) throw new UnsafeXmlError('XML with ENTITY declarations is refused');
+  if (declaresEntities(text)) throw new UnsafeXmlError('XML with ENTITY declarations is refused');
 };
 
 /** The text of the first <tag>, CDATA unwrapped; attributes alongside. */
@@ -34,8 +35,8 @@ const text = (xml: string, name: string) => tag(xml, name)?.value ?? '';
 const attr = (attrs: string, name: string) => new RegExp(`\\b${name}="([^"]*)"`).exec(attrs)?.[1];
 const unescape = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&');
 /** Scanner prose comes as HTML: keep the words. */
-const plain = (s: string, max = 1500) => unescape(s.replace(/<br\s*\/?>|<\/p>|<\/li>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
-const blocks = (xml: string, name: string) => (xml.match(new RegExp(`<${name}\\b[\\s\\S]*?</${name}>`, 'g')) ?? []).slice(0, MAX_ISSUES);
+const plain = (s: string, max = 1500) => unescape(s.replace(/<br\s*\/?>|<\/p>|<\/li>/gi, '\n').replace(/<[^<>]+>/g, '')).replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
+const blocks = (xml: string, name: string) => elements(xml, new RegExp(`<${name}\\b`, 'g'), `</${name}>`).slice(0, MAX_ISSUES);
 
 function rawPair(request: string, response: string | null, url: URL, at: Date): HarEntry | null {
   if (!/^[A-Z]+ \S+ HTTP\/\d/.test(request.trimStart())) return null;

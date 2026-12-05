@@ -41,8 +41,8 @@ export class IngestController {
   }
 
   /**
-   * Live traffic pushed by the browser extension, the Burp extension or the
-   * ZAP script; the body is raw HAR (application/x-har+json). Scope and
+   * Live traffic pushed by the browser extension, the Burp extension, the
+   * Caido plugin or the ZAP script; the body is raw HAR (application/x-har+json). Scope and
    * redaction apply exactly as for a dropped file.
    */
   @Post('ingest/har')

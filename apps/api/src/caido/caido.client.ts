@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { Inject, Injectable } from '@nestjs/common';
 import { assertLoopback } from '../ai/ollama.client';
+import { readCapped } from '../common/read-capped';
 import { readSecretFile, removeSecretFile, writeSecretFile } from '../common/secret-file';
 import { APP_CONFIG, type AppConfig } from '../config';
 
@@ -10,8 +11,8 @@ export const CAIDO_TESTED_VERSION = '0.57.1';
 
 /** Fields ScopeLace needs; checked by introspection before any sync. */
 export const REQUIRED = {
-  QueryRoot: ['requests', 'runtime'],
-  Request: ['id', 'host', 'port', 'isTls', 'method', 'createdAt', 'raw', 'response'],
+  QueryRoot: ['requests', 'request', 'runtime'],
+  Request: ['id', 'host', 'port', 'isTls', 'method', 'path', 'query', 'createdAt', 'raw', 'response'],
   Response: ['statusCode', 'roundtripTime', 'raw'],
   PageInfo: ['hasNextPage', 'endCursor'],
 } as const;
@@ -23,11 +24,19 @@ const RENAME_REPLAY = 'mutation ScopeLaceNameReplay($id: ID!, $name: String!) { 
 export class CaidoError extends Error {
   constructor(
     message: string,
-    readonly code: 'UNREACHABLE' | 'UNAUTHORIZED' | 'INCOMPATIBLE' | 'NOT_READ_ONLY' | 'ERROR',
+    readonly code: 'UNREACHABLE' | 'UNAUTHORIZED' | 'INCOMPATIBLE' | 'NOT_READ_ONLY' | 'TOO_LARGE' | 'ERROR',
   ) {
     super(message);
   }
 }
+
+const parse = (text: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return {};
+  }
+};
 
 /**
  * GraphQL client for a LOCAL Caido. query() refuses anything but read-only
@@ -111,7 +120,14 @@ export class CaidoClient {
     } catch {
       throw new CaidoError(`Caido is not reachable at ${this.url.origin}`, 'UNREACHABLE');
     }
-    const body = (await res.json().catch(() => ({}))) as { data?: T; errors?: { message: string; extensions?: { CAIDO?: { code?: string } } }[] };
+    let text: string | null;
+    try {
+      text = await readCapped(res);
+    } catch {
+      throw new CaidoError('Caido\'s answer stopped before it was complete', 'UNREACHABLE');
+    }
+    if (text === null) throw new CaidoError('Caido\'s answer is too large to read', 'TOO_LARGE');
+    const body = parse(text) as { data?: T; errors?: { message: string; extensions?: { CAIDO?: { code?: string } } }[] };
     if (body.errors?.length) {
       const e = body.errors[0]!;
       throw new CaidoError(`Caido: ${e.message}`, e.extensions?.CAIDO?.code === 'AUTHORIZATION' ? 'UNAUTHORIZED' : 'ERROR');

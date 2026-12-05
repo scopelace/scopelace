@@ -6,6 +6,7 @@ import type { EndpointRef, Flow } from '../lib/api';
 import { fmtClock } from '../lib/format';
 import { isStaticPath } from '../lib/static-path';
 import { cn, Method } from './ui';
+import { readablePath } from '../lib/readable-path';
 
 type Step = Flow['steps'][number];
 type Item = { kind: 'step'; step: Step; at: number } | { kind: 'gap'; hidden: number };
@@ -17,7 +18,19 @@ const EDGE = 5;
  * time order. Static files are left out and repeats merged unless asked for;
  * on an endpoint's page the steps around it are shown and the rest folded.
  */
-export function FlowChain({ flow, endpoints, programId, current, action }: { flow: Flow; endpoints: Record<string, EndpointRef>; programId: string; current?: string; action?: ReactNode }) {
+/** Flows that walked the same endpoints in the same order (two cookies of one session), shown once. */
+export function sameSteps(flows: Flow[]): { flow: Flow; also: Flow[] }[] {
+  const out = new Map<string, { flow: Flow; also: Flow[] }>();
+  for (const f of flows) {
+    const key = f.steps.map((s) => `${s.endpointId}x${s.count}`).join(' ');
+    const seen = out.get(key);
+    if (seen) seen.also.push(f);
+    else out.set(key, { flow: f, also: [] });
+  }
+  return [...out.values()];
+}
+
+export function FlowChain({ flow, endpoints, programId, current, action, also = [] }: { flow: Flow; endpoints: Record<string, EndpointRef>; programId: string; current?: string; action?: ReactNode; also?: Flow[] }) {
   const [withStatic, setWithStatic] = useState(false);
   const [whole, setWhole] = useState(false);
   const { steps, staticCount } = useMemo(() => {
@@ -57,6 +70,8 @@ export function FlowChain({ flow, endpoints, programId, current, action }: { flo
     <div className="rounded-lg border border-line bg-raised p-3">
       <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-dim">
         <span className="rounded border border-warn/40 bg-warn/10 px-1 font-mono text-warn">{flow.kind} {flow.fingerprint}</span>
+        {also.map((f) => <span key={f.fingerprint} className="rounded border border-warn/40 bg-warn/10 px-1 font-mono text-warn">{f.kind} {f.fingerprint}</span>)}
+        {also.length > 0 && <span className="text-faint">same steps</span>}
         <span>{flow.steps.length} steps · from {fmtClock(flow.steps[0]!.at)}</span>
         {current && <span className="text-faint">this endpoint is highlighted</span>}
         <span className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
@@ -98,7 +113,7 @@ export function FlowChain({ flow, endpoints, programId, current, action }: { flo
               >
                 <span className="font-mono text-[10px] text-faint">{it.at + 1}</span>
                 {e && <Method m={e.method} />}
-                <span className={cn('font-mono text-xs', here ? 'text-ink' : 'text-dim')}>{e?.pathTemplate ?? s.endpointId}</span>
+                <span className={cn('font-mono text-xs', here ? 'text-ink' : 'text-dim')}>{e ? readablePath(e.pathTemplate) : s.endpointId}</span>
                 {s.count > 1 && <span className="text-[10px] text-dim">×{s.count}</span>}
               </Link>
             </li>
@@ -134,7 +149,7 @@ export function FlowTable({ flows, endpoints, programId, current }: { flows: Flo
               <tr key={f.fingerprint} className={cn('border-t border-line', isOpen && 'bg-raised')}>
                 <td className="px-3 py-1.5"><span className="rounded border border-warn/40 bg-warn/10 px-1 font-mono text-warn">{f.kind} {f.fingerprint}</span></td>
                 <td className="whitespace-nowrap px-3 py-1.5 text-dim">{fmtClock(f.steps[0]!.at)}</td>
-                <td className="max-w-[16rem] px-3 py-1.5">{first && <span className="flex min-w-0 items-center gap-1.5"><Method m={first.method} /><span className="truncate font-mono text-dim">{first.pathTemplate}</span></span>}</td>
+                <td className="max-w-[16rem] px-3 py-1.5">{first && <span className="flex min-w-0 items-center gap-1.5"><Method m={first.method} /><span className="truncate font-mono text-dim">{readablePath(first.pathTemplate)}</span></span>}</td>
                 <td className="px-3 py-1.5 text-right font-mono">{real.length}</td>
                 <td className="px-3 py-1.5 text-right font-mono">{distinct}</td>
                 <td className="px-3 py-1.5 text-dim">{at.length ? `step ${at.slice(0, 3).join(', ')}${at.length > 3 ? '…' : ''} of ${real.length}` : 'static only'}</td>

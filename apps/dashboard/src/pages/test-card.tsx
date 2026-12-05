@@ -9,6 +9,8 @@ import { api, type CardRequest, findingsApi, type TestCardData, testCasesApi } f
 import { sourceLabel } from '../lib/evidence';
 import { fmtTime } from '../lib/format';
 import { curlCommand, rawRequest } from '../lib/http-text';
+import { RealValuesNote } from '../components/real-values-note';
+import { useRealValues } from '../lib/real-values';
 
 /*
  * One test on one operation, start to finish: your question and the status you
@@ -168,6 +170,7 @@ function Card({ programId, data, refresh, refreshing }: { programId: string; dat
   const selected = node ?? Math.min(at, 4);
   const shows = (i: number) => view === 'steps' || selected === i;
   const full = useQuery({ queryKey: ['program', programId, 'exchange', base?.id], queryFn: () => api.exchange(programId, base!.id), enabled: Boolean(base) });
+  const real = useRealValues(programId, full.data);
   const expected = data.expectedStatuses.join(' or ');
   const recorded = picked && `Recorded ${picked.status} for ${picked.method} ${picked.path} as ${picked.identity ?? 'no named user'} (${picked.capturedAt ? `captured ${picked.capturedAt}` : 'capture time unavailable'}, ${sourceLabel(picked.source)}).`;
   const done = () => void qc.invalidateQueries({ queryKey: ['program', programId] });
@@ -216,10 +219,11 @@ function Card({ programId, data, refresh, refreshing }: { programId: string; dat
               </label>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link to={`/p/${programId}/endpoints/${ep.id}?tab=requests&request=${base.id}`} className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-strong">Edit a copy and open in Caido or Burp</Link>
-                {full.data && <CopyButton text={rawRequest(full.data)} label="Copy raw" />}
-                {full.data && <CopyButton text={curlCommand(full.data)} label="Copy as curl" />}
+                {real.shown && <CopyButton text={rawRequest(real.shown)} label="Copy raw" />}
+                {real.shown && <CopyButton text={curlCommand(real.shown)} label="Copy as curl" />}
               </div>
-              <p className="mt-2 text-xs text-faint">For ZAP, copy the request into its editor. Masked values stay masked in these copies.</p>
+              <p className="mt-2 text-xs text-faint">For ZAP, copy the request into its editor.</p>
+              <div className="mt-1"><RealValuesNote state={real} /></div>
             </>
           ) : <p className="text-sm text-dim">No request was recorded on this endpoint before the card was written.</p>}
         </Step>

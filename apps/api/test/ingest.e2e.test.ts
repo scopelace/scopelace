@@ -20,7 +20,7 @@ let app: INestApplication;
 let cookie = '';
 const host = () => `127.0.0.1:${config.port}`;
 const get = (p: string) => request(app.getHttpServer()).get(p).set('Host', host()).set('Cookie', cookie);
-const send = (m: 'post' | 'delete', p: string) => request(app.getHttpServer())[m](p).set('Host', host()).set('X-ScopeLace-Client', '1').set('Cookie', cookie);
+const send = (m: 'post' | 'put' | 'delete', p: string) => request(app.getHttpServer())[m](p).set('Host', host()).set('X-ScopeLace-Client', '1').set('Cookie', cookie);
 const ingest = (token: string, body: string, origin = EXT) =>
   request(app.getHttpServer()).post('/api/ingest/har').set('Host', host()).set('Origin', origin).set('X-ScopeLace-Client', '1').set('Authorization', `Bearer ${token}`).set('Content-Type', 'application/x-har+json').send(body);
 
@@ -94,6 +94,28 @@ describe('browser extension ingest', () => {
     expect(runs.map((r) => r.adapter)).toContain('burp-repeater');
   });
 
+  it('takes requests picked in Caido and names their Analysis screens, also for ones already stored', async () => {
+    const log = (JSON.parse(har) as { log: { entries: { request: { url: string } }[] } }).log;
+    const one = JSON.stringify({ log: { ...log, entries: log.entries.filter((e) => e.request.url.includes('shoplab')).slice(0, 1).map((e) => ({ ...e, _caidoId: '4242', startedDateTime: '2026-11-23T12:00:00.000Z', request: { ...e.request, url: `${e.request.url}${e.request.url.includes('?') ? '&' : '?'}picked=1` } })) } });
+    const pick = () => request(app.getHttpServer()).post('/api/ingest/har').set('Host', host()).set('X-ScopeLace-Client', '1').set('X-ScopeLace-Source', 'caido-send').set('Authorization', `Bearer ${token}`).set('Content-Type', 'application/x-har+json').send(one);
+    const first = (await pick().expect(200)).body as { kept: number; analyze: string[] };
+    expect(first.kept).toBe(1);
+    expect(first.analyze).toHaveLength(1);
+    expect(first.analyze[0]).toMatch(/^\/p\/shoplab-local\/analyze\/[\w-]+$/);
+    expect((await pick().expect(200)).body).toMatchObject({ kept: 0, duplicates: 1, analyze: first.analyze });
+    const runs = (await get('/api/programs/shoplab-local/imports').expect(200)).body as { adapter: string }[];
+    expect(runs.map((r) => r.adapter)).toContain('caido-send');
+    for (const tool of ['burp-send', 'zap-send']) {
+      const r = await request(app.getHttpServer()).post('/api/ingest/har').set('Host', host()).set('X-ScopeLace-Client', '1').set('X-ScopeLace-Source', tool).set('Authorization', `Bearer ${token}`).set('Content-Type', 'application/x-har+json').send(one).expect(200);
+      expect(r.body.analyze).toEqual(first.analyze);
+    }
+    const rows = (await get('/api/programs/shoplab-local/exchanges?source=caido-send').expect(200)).body as { id: string }[];
+    const stored = (await get(`/api/programs/shoplab-local/exchanges/${rows[0]!.id}`).expect(200)).body as { entry: { _caidoId?: string } };
+    expect(stored.entry._caidoId).toBe('4242'); // kept, so Replay can fill real values from Caido's copy
+    // Other tools get no links.
+    expect((await ingest(token, har).expect(200)).body).not.toHaveProperty('analyze');
+  });
+
   it('queues "Open in Burp Repeater" for the extension: in scope only, handed over once', async () => {
     const raw = 'GET /api/orders/1002 HTTP/1.1\r\nHost: api.shoplab.test\r\nCookie: session=MY-OWN-TEST-SESSION-EXAMPLE\r\n\r\n';
     await send('post', '/api/programs/shoplab-local/open-in').send({ tool: 'burp', raw, url: 'https://cdn.thirdparty.test/x' }).expect(400);
@@ -121,6 +143,47 @@ describe('browser extension ingest', () => {
     const fresh = (await request(app.getHttpServer()).post('/api/auth/login').set('Host', host()).set('X-ScopeLace-Client', '1').send({ username: 'tester', password: 'correct-horse-FAKE-EXAMPLE' })).headers['set-cookie'] as unknown as string[];
     const plain = fresh[0]!.split(';')[0]!;
     await request(app.getHttpServer()).post('/api/programs/shoplab-local/ingest-keys').set('Host', host()).set('X-ScopeLace-Client', '1').set('Cookie', plain).send({}).expect(403);
+  });
+
+  it('keeps real session values for your own views and proxy, unless switched off, and never anywhere else', async () => {
+    const secret = 'session=KEEP-ME-FAKE-EXAMPLE-0123456789';
+    const url = 'https://api.shoplab.test/api/orders/7777';
+    const doc = JSON.stringify({ log: { version: '1.2', creator: { name: 't', version: '1' }, entries: [{ startedDateTime: '2026-11-24T12:00:00.000Z', time: 1, request: { method: 'GET', url, headers: [{ name: 'Cookie', value: secret }] }, response: { status: 200, headers: [], content: {} } }] } });
+    const push = () => request(app.getHttpServer()).post('/api/ingest/har').set('Host', host()).set('X-ScopeLace-Client', '1').set('X-ScopeLace-Source', 'burp-send').set('Authorization', `Bearer ${token}`).set('Content-Type', 'application/x-har+json').send(doc).expect(200);
+    const base = '/api/programs/shoplab-local';
+    const copy = async (exchangeId: string, cookieLine: string) => (await send('post', `${base}/open-in`).send({ tool: 'copy', url, exchangeId, account: 'none', raw: `GET /api/orders/7777 HTTP/1.1\r\nHost: api.shoplab.test\r\n${cookieLine}\r\n\r\n` }).expect(201)).body as { raw: string; restored: number; stillMasked: number };
+    const state = async () => (await get(`${base}/session-values`).expect(200)).body as { enabled: boolean; kept: number };
+    expect((await state()).enabled).toBe(true); // on until someone switches it off
+    expect((await send('put', `${base}/session-values`).send({ enabled: false }).expect(200)).body).toEqual({ enabled: false, kept: 0 });
+    await push();
+    const rows = (await get(`${base}/exchanges?q=7777`).expect(200)).body as { id: string }[];
+    const id = rows[0]!.id;
+    const stored = (await get(`${base}/exchanges/${id}`).expect(200)).body as { entry: { request: { headers: { name: string; value: string }[] } } };
+    const masked = `Cookie: ${stored.entry.request.headers.find((h) => h.name === 'Cookie')!.value}`;
+    expect(masked).toContain('[REDACTED:');
+    expect(await copy(id, masked)).toMatchObject({ restored: 0 });
+    expect((await get(`${base}/exchanges/${id}/real-values`).expect(200)).body).toMatchObject({ enabled: false, values: {} });
+    await send('put', `${base}/session-values`).send({ enabled: true }).expect(200);
+    await push(); // already stored: importing again still keeps its values
+    const filled = await copy(id, masked);
+    expect(filled.raw).toContain(secret);
+    expect(filled.stillMasked).toBe(0);
+    const shown = (await get(`${base}/exchanges/${id}/real-values`).expect(200)).body as { values: Record<string, string>; stillMasked: number };
+    expect(Object.values(shown.values)).toContain(secret.slice('session='.length));
+    expect(shown.stillMasked).toBe(0);
+    // What is stored, listed and reported stays masked.
+    for (const path of [`${base}/exchanges/${id}`, `${base}/exchanges?q=7777`, `${base}/session-values`, `${base}/report`]) {
+      expect(JSON.stringify((await get(path).expect(200)).body)).not.toContain('KEEP-ME-FAKE');
+    }
+    // Without a signed-in session there is nothing to show.
+    await request(app.getHttpServer()).get(`${base}/exchanges/${id}/real-values`).set('Host', host()).expect(401);
+    expect((await send('put', `${base}/session-values`).send({ enabled: false }).expect(200)).body).toEqual({ enabled: false, kept: 0 });
+    expect(await copy(id, masked)).toMatchObject({ restored: 0 });
+  });
+
+  it('refuses a query parameter given twice', async () => {
+    await get('/api/programs/shoplab-local/exchanges?source=har&source=burp').expect(400);
+    await get('/api/programs/shoplab-local/exchanges?source=har').expect(200);
   });
 
   it('stops working once revoked', async () => {

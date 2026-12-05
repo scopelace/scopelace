@@ -7,7 +7,7 @@
  */
 
 /** Sources whose entries carry the time the recording tool saw the request. */
-export const VERIFIED_TIME_SOURCES = ['har', 'burp-xml', 'caido', 'browser', 'burp', 'burp-repeater', 'zap-manual'] as const;
+export const VERIFIED_TIME_SOURCES = ['har', 'burp-xml', 'caido', 'browser', 'burp', 'burp-repeater', 'caido-send', 'burp-send', 'zap-send', 'zap-manual'] as const;
 
 /**
  * "zap" names both the live sync (real message times) and the ZAP report

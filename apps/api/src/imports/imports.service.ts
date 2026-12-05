@@ -1,3 +1,4 @@
+import { SessionValuesStore } from '../open-in/session-values';
 import { createHash } from 'node:crypto';
 import {
   BadRequestException,
@@ -52,6 +53,8 @@ export interface ImportSummary {
   /** In-scope noise skipped by the program's capture filters (counted, not stored). */
   filtered?: { total: number; byKind: Record<string, number> };
   endpoints: { touched: number; new: number };
+  /** Only for requests picked by hand in a tool: the endpoints they belong to, duplicates included. */
+  endpointIds?: string[];
   /** Only for tool result files that carry findings (nuclei, ZAP). */
   findings?: { total: number; added: number; outOfScope: number; repeats: number; noEndpoint: number };
   /** Hosts, services, TLS, code, secrets, parameters, GraphQL operations. */
@@ -93,6 +96,9 @@ const chunks = <T>(list: T[], size: number) =>
 const merge = (into: unknown, add: Iterable<string | number>) =>
   [...new Set([...((into as (string | number)[]) ?? []), ...add])].sort().slice(0, MAX_PARAMS);
 
+/** Sources where the user chose each request in their own tool. */
+const PICKED_BY_HAND = new Set(['caido-send', 'burp-send', 'zap-send']);
+
 @Injectable()
 export class ImportsService {
   constructor(
@@ -102,6 +108,7 @@ export class ImportsService {
     @Inject(REDACTOR) private readonly redactor: Redactor,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly events: EventsService,
+    private readonly sessionValues: SessionValuesStore,
   ) {}
 
   /** The first enabled custom reader whose recognition rules match this file, as an adapter. */
@@ -432,6 +439,9 @@ export class ImportsService {
     const refused = { total: 0, byReason: {} as Record<string, number>, byHost: {} as Record<string, number> };
     const filtered = { total: 0, byKind: {} as Record<string, number> };
     const prepared: Prepared[] = [];
+    /** The kept requests before masking, only when the program keeps session values for the proxy. */
+    const unmasked: HarEntry[] = [];
+    const keepValues = !dryRun && this.sessionValues.enabled(programId);
     for (const [i, e] of entries.entries()) {
       if (i > 0 && i % 200 === 0) {
         this.events.emit('import.progress', programId, { fileName, processed: i, total: entries.length });
@@ -453,6 +463,7 @@ export class ImportsService {
           continue;
         }
         prepared.push(this.prepare(e));
+        if (keepValues) unmasked.push(e);
         continue;
       }
       refused.total++;
@@ -583,7 +594,8 @@ export class ImportsService {
         },
         { timeout: 120_000 },
       );
-      const done = { ...summary, importRunId: runId };
+      this.sessionValues.keep(programId, unmasked);
+      const done = { ...summary, importRunId: runId, ...(PICKED_BY_HAND.has(adapterId) && { endpointIds: await this.endpointsOf(programId, prepared.map((p) => p.dedupeKey)) }) };
       this.events.emit('import.completed', programId, { ...done });
       return done;
     } catch (err) {
@@ -599,6 +611,12 @@ export class ImportsService {
       this.events.emit('import.failed', programId, { fileName, error: message });
       throw err;
     }
+  }
+
+  /** The endpoints of stored requests, whether this import added them or they were there already. */
+  private async endpointsOf(programId: string, dedupeKeys: string[]) {
+    const rows = await this.prisma.exchange.findMany({ where: { programId, dedupeKey: { in: dedupeKeys.slice(0, 50) } }, select: { endpointId: true }, distinct: ['endpointId'] });
+    return rows.flatMap((r) => r.endpointId ?? []);
   }
 
   history(programId: string) {

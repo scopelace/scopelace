@@ -1,3 +1,4 @@
+import { programSegment } from '../common/program-segment';
 import { assigneeOf } from '../qa/test-cases';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -69,7 +70,7 @@ export class FindingsService {
   ) {}
 
   private dir(programId: string) {
-    return join(this.config.dataDir, 'attachments', programId);
+    return join(this.config.dataDir, 'attachments', programSegment(programId));
   }
 
   private async finding(programId: string, id: string) {

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Maximize2 } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
-import { FlowChain } from '../components/flow-chain';
+import { FlowChain, sameSteps } from '../components/flow-chain';
 import { PathPicker, shortestPath } from '../components/graph/insight';
 import { cn, Method, Panel, Segmented } from '../components/ui';
 import { MapHeader } from '../components/map-header';
@@ -190,7 +190,7 @@ export function Relations() {
       <Panel title="Flows (one credential, in time order)" className="mt-4">
         <div className="space-y-3">
           {rel.data?.flows.length === 0 && <p className="text-sm text-dim">No multi-step flows yet.</p>}
-          {rel.data?.flows.slice(0, 20).map((f) => <FlowChain key={f.fingerprint} flow={f} endpoints={byId} programId={programId} />)}
+          {sameSteps(rel.data?.flows ?? []).slice(0, 20).map(({ flow, also }) => <FlowChain key={flow.fingerprint} flow={flow} also={also} endpoints={byId} programId={programId} />)}
         </div>
       </Panel>
       </>)}

@@ -19,7 +19,8 @@ export interface GraphqlOperation {
   variables: Record<string, unknown>;
 }
 
-const OP = /^\s*(?:#[^\n]*\n\s*)*(query|mutation|subscription)?\s*([_A-Za-z][_0-9A-Za-z]*)?\s*(\([^)]*\))?\s*(?:@[^{]*)?\{/;
+// Each optional part takes its own trailing space: side by side, several \s* make a long blank run take minutes.
+const OP = /^\s*(?:#[^\n]*\n\s*)*(?:(query|mutation|subscription)\b\s*)?(?:([_A-Za-z][_0-9A-Za-z]*)\s*)?(?:(\([^)]*\))\s*)?(?:@[^{]*)?\{/;
 
 function documentOf(entry: HarEntry): { query: string; variables: unknown; operationName: unknown } | null {
   const path = new URL(entry.request.url).pathname;

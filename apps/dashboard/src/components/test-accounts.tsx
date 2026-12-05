@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, Star, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
-import { type TestAccount, testAccountsApi } from '../lib/api';
+import { sessionValuesApi, type TestAccount, testAccountsApi } from '../lib/api';
 import { Button, cn, ErrorNote } from './ui';
 
 /*
@@ -13,6 +13,36 @@ import { Button, cn, ErrorNote } from './ui';
 
 export function useTestAccounts(programId?: string) {
   return useQuery({ queryKey: ['test-accounts', programId], queryFn: () => testAccountsApi.list(programId!), enabled: !!programId });
+}
+
+/** The per-program switch, on unless turned off, that keeps real values for your own views and proxy. */
+export function KeepSessionValues({ programId }: { programId: string }) {
+  const qc = useQueryClient();
+  const key = ['session-values', programId];
+  const state = useQuery({ queryKey: key, queryFn: () => sessionValuesApi.get(programId) });
+  const done = (v: { enabled: boolean; kept: number }) => {
+    qc.setQueryData(key, v);
+    void qc.invalidateQueries({ queryKey: ['real-values', programId] });
+  };
+  const set = useMutation({ mutationFn: (on: boolean) => sessionValuesApi.set(programId, on), onSuccess: done });
+  const clear = useMutation({ mutationFn: () => sessionValuesApi.clear(programId), onSuccess: done });
+  if (!state.data) return null;
+  const { enabled, kept } = state.data;
+  return (
+    <div className="space-y-1 text-[11px] text-faint">
+      <label className="flex items-start gap-2 text-xs text-dim">
+        <input type="checkbox" className="mt-0.5" checked={enabled} disabled={set.isPending} onChange={(e) => set.mutate(e.target.checked)} />
+        <span>Keep real session values, so I see them and requests open in my proxy ready to send</span>
+      </label>
+      <p>
+        {enabled
+          ? `${kept} value${kept === 1 ? '' : 's'} kept in a file on this computer (not encrypted). Reports, exports, backups and AI still see only masked values. Import a file again to cover requests captured before.`
+          : 'Off: cookies and tokens are only kept masked. Switching on covers requests captured from then on.'}
+        {enabled && kept > 0 && <button type="button" onClick={() => clear.mutate()} className="ml-2 text-accent hover:underline">Delete kept values</button>}
+      </p>
+      <ErrorNote error={set.error ?? clear.error} />
+    </div>
+  );
 }
 
 export function TestAccountsManager({ programId, onClose }: { programId: string; onClose: () => void }) {

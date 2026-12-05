@@ -18,6 +18,9 @@ imports them like any file.
 
 ## Install
 
+Needs Firefox 140 or later, or a current Chrome, Edge or Brave.
+What the extension handles is described in [PRIVACY.md](PRIVACY.md).
+
 Firefox (use your `research` profile):
 
 1. `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on** →

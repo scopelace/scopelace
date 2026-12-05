@@ -37,7 +37,7 @@ export function ProgramRules({ programId, host, path }: { programId: string; hos
         {items.map((x, i) => (
           <li key={i} className="flex gap-2">
             <span aria-hidden className={`mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full ${x.tone === 'bad' ? 'bg-bad' : x.tone === 'warn' ? 'bg-warn' : 'bg-faint'}`} />
-            <span>{x.tone === 'bad' && <span className="sr-only">Problem: </span>}{x.tone === 'warn' && <span className="sr-only">Note: </span>}{x.text}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{x.tone === 'bad' && <span className="sr-only">Problem: </span>}{x.tone === 'warn' && <span className="sr-only">Note: </span>}{x.text}</span>
           </li>
         ))}
       </ul>

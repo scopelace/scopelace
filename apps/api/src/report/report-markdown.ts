@@ -36,7 +36,7 @@ export const STATE_WORD: Record<ReportFinding['state'], string> = { open: 'Open'
 const CONFIDENCE_WORD: Record<ReportFinding['confidence'], string> = { certain: 'Certain', firm: 'Firm' };
 const STATUS_LABEL: Record<string, string> = { todo: 'not done', doing: 'in progress', done: 'done', na: 'not applicable' };
 const ORDER = ['critical', 'high', 'medium', 'low', 'info'];
-export const cell = (s: string) => s.replace(/\|/g, '\\|').replace(/\n+/g, ' ');
+export const cell = (s: string) => s.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n+/g, ' ');
 
 /** Parses ?version= and ?sections= from a request; unknown values are refused by being ignored. */
 export function reportOptions(q: { version?: unknown; sections?: unknown }): ReportOptions {

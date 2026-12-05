@@ -35,7 +35,7 @@ export function factFound(fact: string, haystack: string): boolean {
   const quoted = [...fact.matchAll(/["'`“]([^"'`”]{3,120})["'`”]/g)].map((m) => norm(m[1]!));
   if (quoted.some((q) => h.includes(q))) return true;
   // Distinctive tokens: header names, field names, paths, values with digits or punctuation.
-  const tokens = [...new Set(f.split(/[\s,;()]+/).map((t) => t.replace(/^[^\w/$[{]+|[^\w/}\]]+$/g, '')).filter((t) => t.length >= 4 && /[\d_\-/:.[\]{}$]|^[a-z]+-[a-z]+$/.test(t)))];
+  const tokens = [...new Set(f.split(/[\s,;()]+/).map((t) => t.replace(/^[^\w/$[{]+|(?<![^\w/}\]])[^\w/}\]]+$/g, '')).filter((t) => t.length >= 4 && /[\d_\-/:.[\]{}$]|^[a-z]+-[a-z]+$/.test(t)))];
   if (tokens.length >= 1) return tokens.filter((t) => h.includes(t)).length / tokens.length >= 0.7;
   return false;
 }

@@ -34,7 +34,7 @@ export function timeAndSourceWhere(source?: string, from?: string, to?: string):
   const lt = bound(to);
   if ([gte, lt].some((d) => d && Number.isNaN(d.getTime()))) return null;
   const run: Prisma.ImportRunWhereInput[] = [];
-  if (source) run.push({ adapter: source.slice(0, 200) });
+  if (typeof source === 'string' && source) run.push({ adapter: source.slice(0, 200) });
   const windowed = Boolean(gte || lt);
   if (windowed) run.push(verifiedRuns);
   return {

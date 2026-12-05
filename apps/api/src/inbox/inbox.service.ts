@@ -1,3 +1,4 @@
+import { programSegment } from '../common/program-segment';
 import { looksLikeJunit, looksLikeNewman } from '@scopelace/core';
 import { TestCasesService } from '../qa/test-cases';
 import { createHash } from 'node:crypto';
@@ -87,7 +88,7 @@ export class InboxService implements OnApplicationBootstrap, OnApplicationShutdo
 
   folderOf(programId: string): string {
     // Program ids are validated slugs ([a-z0-9-]), so this cannot leave the inbox.
-    return join(this.config.inboxDir, programId);
+    return join(this.config.inboxDir, programSegment(programId));
   }
 
   async state(programId: string) {
