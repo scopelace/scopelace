@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { Maximize2 } from 'lucide-react';
-import { type ReactNode, useMemo, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { useLocation, useParams, useSearchParams } from 'react-router';
 import { FlowChain } from '../components/flow-chain';
 import { PathPicker, shortestPath } from '../components/graph/insight';
-import { cn, Empty, Method, Panel } from '../components/ui';
+import { cn, Method, Panel } from '../components/ui';
 import { MapHeader } from '../components/map-header';
 import { FocusView } from '../components/graph/focus-view';
 import { useGraphInsight } from '../components/graph/insight';
@@ -26,7 +26,7 @@ const KINDS = Object.keys(EDGE_STYLE) as EdgeKind[];
 /*
  * Tokens & IDs. First how tokens flow: who hands each kind out and where it
  * is sent, as lanes in fixed columns. Then one endpoint at a time: the endpoint in the middle and what
- * it is linked to as cards (or a table), the most connected first. A path
+ * it is linked to as cards (or a table), with its evidence beside it. A path
  * between two endpoints reads as numbered steps; flows list one credential's
  * calls in time order. No whole-program drawing: past a handful of links it
  * is a tangle that says less than the cards.
@@ -42,6 +42,12 @@ export function Relations() {
   const [show, setShow] = useState<Record<EdgeKind, boolean>>({ issues: true, 'same-credential': true, 'shares-id': true });
   const rel = useQuery({ queryKey: ['program', programId, 'relations'], queryFn: () => graphApi.relations(programId) });
   const eps = useQuery({ queryKey: ['program', programId, 'endpoints'], queryFn: () => api.endpoints(programId) });
+  const { hash } = useLocation();
+  const ready = Boolean(rel.data && eps.data);
+  // "Show on map" arrives at the selected operation, below the token lanes.
+  useEffect(() => {
+    if (ready && hash === '#around-endpoint') document.getElementById('around-endpoint')?.scrollIntoView({ block: 'start' });
+  }, [ready, hash]);
   const byId = useMemo(() => Object.fromEntries((eps.data ?? []).map((e) => [e.id, e])) as Record<string, Endpoint>, [eps.data]);
   const insight = useGraphInsight(programId);
   // Picking an endpoint in a token lane puts it in the middle of the cards below.
@@ -136,11 +142,10 @@ export function Relations() {
           </button>
         ))}
       </div>
-      {rel.data && shownEdges.length === 0 ? (
-        <Empty title="No relationships found yet">Links appear when traffic contains credentials or IDs shared across endpoints.</Empty>
-      ) : (
-        <FocusView programId={programId} edges={shownEdges} byId={byId} style={EDGE_STYLE} focus={focus} setFocus={setFocus} />
+      {rel.data && rel.data.edges.length === 0 && (
+        <p role="note" className="mb-3 text-sm text-dim">No relationships found yet. Links appear when traffic contains credentials or IDs shared across endpoints.</p>
       )}
+      <FocusView programId={programId} edges={shownEdges} byId={byId} style={EDGE_STYLE} focus={focus} setFocus={setFocus} />
       <Panel title="Path between two endpoints" className="mt-4">
         <p className="mb-2 text-xs text-dim">How one endpoint reaches another through tokens and IDs, one step at a time.</p>
         <PathPicker options={pathOptions} from={path.from} to={path.to} onChange={(from, to) => setPath({ from, to })} result={pathIdx === undefined ? undefined : pathIdx === null ? null : pathIdx.length} />

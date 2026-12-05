@@ -38,9 +38,9 @@ export function LabPicker() {
   });
   if (!labs.data?.length) return null;
   return (
-    <Panel title="See it working first: a demo lab" className="mt-6">
+    <Panel title="See it working first: a pre-recorded sample" className="mt-6">
       <p className="mb-3 text-sm text-dim">
-        Practice apps with planted bugs, already browsed by several test users. Loading one creates a program with their traffic imported and the users named, so every page has something to show. Start the live labs with <code className="font-mono text-xs">pnpm start --lab</code> when you want to test by hand.
+        Recorded traffic from practice apps with planted bugs, browsed by several test users. Loading one creates a program with the traffic imported and the users named; no proxy, model or running lab is needed. The live labs are separate and come with the source build: <code className="font-mono text-xs">pnpm start --lab</code>.
       </p>
       <ul className="grid gap-3 sm:grid-cols-2">
         {labs.data.map((l) => (

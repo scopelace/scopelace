@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.1 — unreleased
+
+A shorter path from opening the app to the evidence. No database change.
+
+- **First run:** "Try the TeamBoard sample" and "Import my traffic" come first.
+- **Traffic:** filter by source and by capture date (your time zone). Each
+  request shows its capture time, import time and the file or sync it came
+  from. Only sources that record when a request was seen count as captured;
+  for the others the time is shown as unavailable.
+- **Selection stays:** the selected operation, request, dates and source are
+  still there after moving between Traffic, the folder list and Tokens & IDs.
+- **Tokens & IDs:** opens on the selected operation, lists operations by path,
+  and shows its stored requests in an Evidence panel. An operation without
+  links stays selected.
+- **Fix:** a ZAP message without a time is no longer stamped with the time of
+  the sync.
+
 ## 1.0.0 — unreleased
 
 The first public release of ScopeLace: a free, open-source workbench for

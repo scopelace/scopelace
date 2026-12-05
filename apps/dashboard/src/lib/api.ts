@@ -89,6 +89,12 @@ export interface ExchangeRow {
   status: number;
   mimeType: string | null;
   startedAt: string;
+  /** The adapter the request came through, and the file or sync it was read from. */
+  source: string;
+  sourceFile: string;
+  /** Null when the source gives no verified time; startedAt may then be the import moment. */
+  capturedAt: string | null;
+  importedAt: string;
   durationMs: number;
   requestBytes: number;
   responseBytes: number;
@@ -235,7 +241,8 @@ export const api = {
   progress: (id: string) => call<Progress>(`/programs/${id}/stats/progress`),
   feed: (id: string) => call<Feed>(`/programs/${id}/stats/feed`),
   endpoints: (id: string) => call<Endpoint[]>(`/programs/${id}/endpoints`),
-  exchanges: (id: string, f: { host?: string; method?: string; status?: string; q?: string; endpointId?: string; take?: number; ws?: string }) =>
+  trafficSources: (id: string) => call<{ source: string; requests: number; withoutCaptureTime: number }[]>(`/programs/${id}/traffic-sources`),
+  exchanges: (id: string, f: { host?: string; method?: string; status?: string; q?: string; endpointId?: string; take?: number; ws?: string; source?: string; from?: string; to?: string }) =>
     call<ExchangeRow[]>(`/programs/${id}/exchanges${qs(f)}`),
   searchExchanges: (id: string, query: string, take = 200) =>
     call<{ rows: ExchangeRow[]; scanned: number; total: number; complete: boolean }>(`/programs/${id}/exchanges/search?query=${encodeURIComponent(query)}&take=${take}`),

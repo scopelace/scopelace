@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, GitCompareArrows, PencilLine, X } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { QueryBar } from '../components/query-bar';
 import { TrafficOverview } from '../components/traffic-overview';
 import { RequestEditor } from '../components/request-editor';
@@ -9,6 +9,9 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { prettyBody, RedactedText } from '../components/redacted-text';
 import { cn, CopyButton, Empty, Method, PageHeader, Panel, Segmented, StatusCode } from '../components/ui';
 import { TrafficStrip } from '../components/traffic-strip';
+import { ObservationFacts } from '../components/graph/endpoint-evidence';
+import { dayBound, sourceLabel, timeZone } from '../lib/evidence';
+import { recall, remember } from '../lib/view-memory';
 import { curlCommand, hasMasked, rawRequest } from '../lib/http-text';
 import { useListKeys } from './endpoints';
 import { api, type NameValue } from '../lib/api';
@@ -111,7 +114,7 @@ function Detail({ programId, id, onClose }: { programId: string; id: string; onC
             {x && (
               <div className="flex items-center gap-2 text-xs text-dim">
                 <Method m={x.method} /> <StatusCode s={x.status} />
-                <span>{fmtTime(x.startedAt)} · {Math.round(x.durationMs)} ms</span>
+                <span>{x.capturedAt ? fmtTime(x.capturedAt) : 'Capture time unavailable'} · {Math.round(x.durationMs)} ms</span>
               </div>
             )}
             <div className="mt-2 break-all font-mono text-sm text-ink">{x && <RedactedText text={x.url} />}</div>
@@ -127,6 +130,11 @@ function Detail({ programId, id, onClose }: { programId: string; id: string; onC
           {x && (
             <Link to={`/p/${programId}/endpoints/${x.endpointId}`} className={tool}>
               Endpoint <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+            </Link>
+          )}
+          {x && (
+            <Link to={`/p/${programId}/relations?focus=${x.endpointId}#around-endpoint`} className={tool}>
+              Show on map <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
           )}
           {x && <CopyButton text={rawRequest(x)} label="Copy raw" />}
@@ -154,6 +162,7 @@ function Detail({ programId, id, onClose }: { programId: string; id: string; onC
             <Panel title="Edit a copy for your proxy"><RequestEditor key={x.id} initial={rawRequest(x).replace(/\r\n/g, '\n')} programId={programId} url={x.url} exchangeId={x.id} /></Panel>
           </div>
         )}
+        {x && <div className="mb-4 rounded-lg border border-line bg-raised/40 px-3 py-2"><ObservationFacts row={x} /></div>}
         {x?.entry._scopelaceTruncated && <p className="mb-3 text-xs text-warn">Large bodies were truncated when stored.</p>}
         {x && side === 'both' && <div className="grid gap-x-6 2xl:grid-cols-2">{request}{response}</div>}
         {x && side === 'request' && request}
@@ -168,7 +177,32 @@ const CHARTS_KEY = 'scopelace.traffic-charts';
 export function Traffic() {
   const { programId = '' } = useParams();
   const [params, setParams] = useSearchParams();
-  const [selected, setSelected] = useState<string | null>(params.get('open'));
+  // Arriving without anything in the address: put back what was selected here before.
+  const [restoring, setRestoring] = useState(() => !params.toString() && Boolean(recall(programId, 'traffic')));
+  useLayoutEffect(() => {
+    if (!restoring) return;
+    setParams(new URLSearchParams(recall(programId, 'traffic') ?? ''), { replace: true });
+    setRestoring(false);
+  }, [restoring, programId, setParams]);
+  const address = params.toString();
+  useEffect(() => {
+    if (!restoring) remember(programId, 'traffic', address || null);
+  }, [restoring, programId, address]);
+  // The open request lives in the address, so it survives a visit to the Map.
+  const selected = params.get('open');
+  const setSelected = useCallback(
+    (id: string | null) =>
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (id) next.set('open', id);
+          else next.delete('open');
+          return next;
+        },
+        { replace: true },
+      ),
+    [setParams],
+  );
   const filters = {
     host: params.get('host') ?? '',
     method: params.get('method') ?? '',
@@ -176,14 +210,19 @@ export function Traffic() {
     q: params.get('q') ?? '',
     endpointId: params.get('endpointId') ?? '',
     ws: params.get('ws') ?? '',
+    source: params.get('source') ?? '',
+    from: params.get('from') ?? '',
+    to: params.get('to') ?? '',
   };
+  const sources = useQuery({ queryKey: ['program', programId, 'traffic-sources'], queryFn: () => api.trafficSources(programId) });
+  const untimed = (sources.data ?? []).filter((s) => !filters.source || s.source === filters.source).reduce((n, s) => n + s.withoutCaptureTime, 0);
   const stats = useQuery({ queryKey: ['program', programId, 'stats'], queryFn: () => api.stats(programId) });
   // A running query (traffic query language) replaces the simple filters.
   const query = params.get('query') ?? '';
   const list = useQuery({
     queryKey: ['program', programId, 'exchanges', filters],
-    queryFn: () => api.exchanges(programId, { ...filters, take: 200 }),
-    enabled: !query,
+    queryFn: () => api.exchanges(programId, { ...filters, from: dayBound(filters.from) ?? '', to: dayBound(filters.to, true) ?? '', take: 200 }),
+    enabled: !query && !restoring,
   });
   const search = useQuery({
     queryKey: ['program', programId, 'exchanges', 'search', query],
@@ -205,14 +244,19 @@ export function Traffic() {
   const pick = useCallback((id: string) => {
     setSelected(id);
     document.getElementById(`x-${id}`)?.scrollIntoView({ block: 'nearest' });
-  }, []);
+  }, [setSelected]);
+  // The operation of the open request is the one the Map opens on.
+  const openEndpoint = rows.data?.find((r) => r.id === selected)?.endpointId;
+  useEffect(() => {
+    if (openEndpoint) remember(programId, 'focus', openEndpoint);
+  }, [programId, openEndpoint]);
   useListKeys((rows.data ?? []).map((r) => r.id), selected, pick);
   useEffect(() => {
     if (!selected) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSelected(null);
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selected]);
+  }, [selected, setSelected]);
   // The full charts are one click away; the table comes first.
   const [charts, setCharts] = useState(() => {
     try {
@@ -239,6 +283,12 @@ export function Traffic() {
         subtitle="In-scope requests after redaction. Masked values show as chips. j / k move through the list, Esc closes the request."
         action={<Link to={`/p/${programId}/returned`} className="rounded-md border border-line px-3 py-1.5 text-xs text-dim hover:border-accent hover:text-ink" title="Requests you edited and resent from your proxy, with what you changed">Back from Proxy →</Link>}
       />
+      {params.get('sample') === '1' && (
+        <p role="note" className="mb-4 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-sm text-ink">
+          Sample walk-through: open a request below, choose <b>Show on map</b>, pick it under Evidence, then <Link to={`/p/${programId}/report`} className="text-accent underline">open the report</Link>.{' '}
+          <button type="button" className="text-xs text-dim underline" onClick={() => set('sample', '')}>Hide</button>
+        </p>
+      )}
       {!query && <TrafficStrip programId={programId} stats={stats.data} filters={filters} set={set} charts={charts} onCharts={toggleCharts} />}
       {charts && !query && <TrafficOverview programId={programId} stats={stats.data} filters={filters} set={set} />}
       <QueryBar programId={programId} value={query} onRun={(q) => set('query', q)} error={search.error} summary={searchSummary} />
@@ -259,26 +309,47 @@ export function Traffic() {
         <label className="inline-flex items-center gap-2 rounded-lg border border-line bg-raised px-2 py-1.5 text-sm text-dim">
           <input type="checkbox" checked={filters.ws === '1'} onChange={(e) => set('ws', e.target.checked ? '1' : '')} /> WebSockets only
         </label>
+        <select aria-label="Source" className={select} value={filters.source} onChange={(e) => set('source', e.target.value)}>
+          <option value="">All sources</option>
+          {sources.data?.map((s) => <option key={s.source} value={s.source}>{sourceLabel(s.source)} ({s.requests})</option>)}
+        </select>
+        <label className="inline-flex items-center gap-2 text-sm text-dim">Captured from
+          <input type="date" className={select} value={filters.from} max={filters.to || undefined} onChange={(e) => set('from', e.target.value)} />
+        </label>
+        <label className="inline-flex items-center gap-2 text-sm text-dim">to
+          <input type="date" aria-label="Captured to" className={select} value={filters.to} min={filters.from || undefined} onChange={(e) => set('to', e.target.value)} />
+        </label>
+        {Object.values(filters).some(Boolean) && (
+          <button type="button" className="rounded-lg border border-line px-2 py-1 text-xs text-dim hover:text-ink" onClick={() => setParams(selected ? { open: selected } : {}, { replace: true })}>
+            Clear filters
+          </button>
+        )}
         {filters.endpointId && (
           <button className="rounded-lg border border-accent/50 px-2 py-1 text-xs text-accent" onClick={() => set('endpointId', '')}>
             One endpoint ✕
           </button>
         )}
       </div>}
+      {!query && (filters.from || filters.to) && (
+        <p role="note" className="mb-3 text-xs text-dim">
+          Dates are in {timeZone()}. Only requests with a verified capture time are matched{untimed > 0 ? `; ${untimed} without one ${untimed === 1 ? 'is' : 'are'} not shown` : ''}.
+        </p>
+      )}
       <div className={cn(selected && 'xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] xl:items-start xl:gap-4')}>
       {rows.data?.length === 0 ? (
-        <Empty title="No requests match" />
+        <Empty title="No requests match">{filters.from || filters.to ? 'Nothing was captured in these dates with these filters. That is not evidence that an operation was removed.' : undefined}</Empty>
       ) : (
         <div className="min-w-0">
         <div className="overflow-x-auto rounded-xl border border-line bg-panel">
           <table className="w-full text-sm">
             <thead className="sticky top-0 z-[1] bg-raised text-left text-[11px] uppercase tracking-[0.1em] text-faint">
               <tr>
-                <th className="px-3 py-2 font-normal">Time</th>
+                <th className="px-3 py-2 font-normal">Captured</th>
                 <th className="px-3 py-2 font-normal">Method</th>
                 <th className={cn('px-3 py-2 font-normal', narrow)}>Host</th>
                 <th className="px-3 py-2 font-normal">Path</th>
                 <th className="px-3 py-2 font-normal">Status</th>
+                <th className={cn('px-3 py-2 font-normal', narrow)}>Source</th>
                 <th className={cn('px-3 py-2 text-right font-normal', narrow)}>Size</th>
                 <th className={cn('px-3 py-2 text-right font-normal', narrow)}>ms</th>
               </tr>
@@ -294,7 +365,7 @@ export function Traffic() {
                   onKeyDown={(e) => e.key === 'Enter' && setSelected(r.id)}
                   className={cn('cursor-pointer border-t border-line hover:bg-raised focus:bg-raised focus:outline-none', r.id === selected && '!bg-accent/10 shadow-[inset_2px_0_0_var(--color-accent)]')}
                 >
-                  <td className="whitespace-nowrap px-3 py-1.5 font-mono text-[11px] text-dim">{fmtTime(r.startedAt)}</td>
+                  <td className="whitespace-nowrap px-3 py-1.5 font-mono text-[11px] text-dim">{r.capturedAt ? fmtTime(r.capturedAt) : <span className="text-faint" title={`This source gives no verified time. Imported ${fmtTime(r.importedAt)}.`}>unavailable</span>}</td>
                   <td className="px-3 py-1.5"><Method m={r.method} /></td>
                   <td className={cn('px-3 py-1.5 font-mono text-xs', narrow)}>{r.host}</td>
                   <td className="max-w-md truncate px-3 py-1.5 font-mono text-xs">
@@ -302,6 +373,7 @@ export function Traffic() {
                     <RedactedText text={r.path} />
                   </td>
                   <td className="px-3 py-1.5"><StatusCode s={r.status} /></td>
+                  <td className={cn('whitespace-nowrap px-3 py-1.5 text-xs text-dim', narrow)} title={r.sourceFile}>{sourceLabel(r.source)}</td>
                   <td className={cn('px-3 py-1.5 text-right text-xs tabular-nums text-dim', narrow)}>{fmtBytes(r.responseBytes)}</td>
                   <td className={cn('px-3 py-1.5 text-right text-xs tabular-nums text-dim', narrow)}>{Math.round(r.durationMs)}</td>
                 </tr>

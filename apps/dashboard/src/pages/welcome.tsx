@@ -4,6 +4,7 @@ import { Navigate, useNavigate } from 'react-router';
 import { StartFrame } from '../components/start-frame';
 import { LabPicker } from '../components/lab-picker';
 import { SetupWizard } from '../components/setup-wizard';
+import { StartChoices } from '../components/start-choices';
 import { Button, ErrorNote, Panel } from '../components/ui';
 import { api } from '../lib/api';
 import { landingFor } from '../lib/last-program';
@@ -65,11 +66,14 @@ export function Welcome({ forceNew = false }: { forceNew?: boolean }) {
           </li>
         ))}
       </ol>
-      {/* Value in the first minute: a demo lab is one click, before any setup. */}
+      {/* Value in the first minute: the sample is one click, before any setup. */}
+      <StartChoices />
       <LabPicker />
-      <Panel title="Set up a program" className="mt-6">
-        <SetupWizard />
-      </Panel>
+      <div id="set-up" className="scroll-mt-4">
+        <Panel title="Set up a program" className="mt-6">
+          <SetupWizard />
+        </Panel>
+      </div>
       <details className="mt-6 rounded-xl border border-line bg-panel px-5 py-4">
         <summary className="cursor-pointer text-sm font-medium text-ink">Or load a scope file you already have</summary>
         <label className="mt-4 block text-sm text-dim">

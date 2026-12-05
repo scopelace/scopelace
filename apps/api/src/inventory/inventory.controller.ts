@@ -1,6 +1,7 @@
-import { Controller, DefaultValuePipe, Get, NotFoundException, Param, ParseIntPipe, Query } from '@nestjs/common';
+import { BadRequestException, Controller, DefaultValuePipe, Get, NotFoundException, Param, ParseIntPipe, Query } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProgramsService } from '../programs/programs.service';
+import { exchangeEvidence, timeAndSourceWhere, trafficSources } from './evidence';
 import { searchTraffic } from './search';
 
 @Controller('programs/:programId')
@@ -35,6 +36,9 @@ export class InventoryController {
     @Query('status') status?: string,
     @Query('q') q?: string,
     @Query('ws') ws?: string,
+    @Query('source') source?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
   ) {
     await this.programs.get(programId);
     const statusFilter = (() => {
@@ -44,9 +48,12 @@ export class InventoryController {
       const n = Number(status);
       return Number.isInteger(n) ? n : undefined;
     })();
-    return this.prisma.exchange.findMany({
+    const window = timeAndSourceWhere(source, from, to);
+    if (window === null) throw new BadRequestException('"from" and "to" must be ISO date-times');
+    const rows = await this.prisma.exchange.findMany({
       where: {
         programId,
+        ...window,
         ...(endpointId && { endpointId }),
         ...(host && { host }),
         ...(method && { method: method.toUpperCase() }),
@@ -58,7 +65,16 @@ export class InventoryController {
       take: Math.min(Math.max(take, 1), 500),
       ...(cursor && { cursor: { id: cursor }, skip: 1 }),
       omit: { entry: true },
+      include: { importRun: { select: { adapter: true, fileName: true, startedAt: true } } },
     });
+    return rows.map(exchangeEvidence);
+  }
+
+  /** Where this program's requests came from, and how many have no verified capture time. */
+  @Get('traffic-sources')
+  async sources(@Param('programId') programId: string) {
+    await this.programs.get(programId);
+    return trafficSources(this.prisma, programId);
   }
 
   /**
@@ -78,8 +94,11 @@ export class InventoryController {
 
   @Get('exchanges/:exchangeId')
   async exchange(@Param('programId') programId: string, @Param('exchangeId') exchangeId: string) {
-    const row = await this.prisma.exchange.findFirst({ where: { id: exchangeId, programId } });
+    const row = await this.prisma.exchange.findFirst({
+      where: { id: exchangeId, programId },
+      include: { importRun: { select: { adapter: true, fileName: true, startedAt: true } } },
+    });
     if (!row) throw new NotFoundException('Exchange not found');
-    return row;
+    return exchangeEvidence(row);
   }
 }

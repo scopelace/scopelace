@@ -8,6 +8,7 @@ export * from './redaction/redact.ts';
 export * from './endpoints/inventory.ts';
 export { ZodError } from 'zod';
 export * from './graph/relations.ts';
+export * from './traffic/capture-time.ts';
 export * from './ai/router.ts';
 export * from './ai/prompt.ts';
 export * from './ai/grounding.ts';

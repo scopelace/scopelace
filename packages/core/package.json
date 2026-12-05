@@ -1,6 +1,6 @@
 {
   "name": "@scopelace/core",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Scope rules, traffic model and redaction shared by every ScopeLace component.",
   "author": "dionissh and MalisaSadiku",

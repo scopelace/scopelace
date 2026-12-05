@@ -40,7 +40,8 @@ export function zapToHar(m: ZapMessage): HarEntry | null {
     isTls,
     host: u.hostname,
     port: Number(u.port) || (isTls ? 443 : 80),
-    startedAt: Number.isFinite(ms) && ms > 0 ? new Date(ms) : new Date(),
+    // No time on the message: the epoch means "unknown", never the sync moment.
+    startedAt: Number.isFinite(ms) && ms > 0 ? new Date(ms) : new Date(0),
     durationMs: Number(m.rtt) || 0,
   });
 }
