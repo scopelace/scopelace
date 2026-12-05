@@ -67,6 +67,7 @@ export function CaseFileView({ programId, endpointId, embedded = false }: { prog
         <h1 className="mt-1 flex items-center gap-2 text-xl font-semibold">
           <Method m={e.method} /> <span className="break-all font-mono">{e.host}{e.pathTemplate}</span>
         </h1>
+        <Link to={`/p/${programId}/analyze/${e.id}`} className="mt-2 inline-block rounded-lg border border-line px-2.5 py-1 text-xs text-dim hover:border-accent hover:text-ink">Send to Analysis</Link>
         <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-dim" aria-label="About this endpoint">
           <span>{e.hitCount} request{e.hitCount === 1 ? '' : 's'}</span>
           <span aria-hidden className="text-faint">·</span>
@@ -232,7 +233,8 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 /** Captured requests: read one, copy it into your proxy's editor (Caido Replay), or compare two. */
 function RequestsTab({ programId, c }: { programId: string; c: CaseFile }) {
   const navigate = useNavigate();
-  const [open, setOpen] = useState<string | null>(c.recent[0]?.id ?? null);
+  const [wanted] = useSearchParams();
+  const [open, setOpen] = useState<string | null>(wanted.get('request') ?? c.recent[0]?.id ?? null);
   const [pick, setPick] = useState<string[]>([]);
   const x = useQuery({ queryKey: ['program', programId, 'exchange', open], queryFn: () => api.exchange(programId, open!), enabled: Boolean(open) });
   const togglePick = (id: string) => setPick((p) => (p.includes(id) ? p.filter((v) => v !== id) : [...p.slice(-1), id]));

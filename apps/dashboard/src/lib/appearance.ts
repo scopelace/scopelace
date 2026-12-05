@@ -26,13 +26,13 @@ export const DEFAULT_APPEARANCE: Appearance = { accent: 'signal', custom: '#ff7a
 
 type Variant = { accent: string; strong: string; deep: string; on: string };
 export const ACCENTS: Record<Exclude<AccentId, 'custom'>, { label: string; dark: Variant; light: Variant }> = {
-  signal: { label: 'Signal cyan (default)', dark: { accent: '#48d9f5', strong: '#8be8fa', deep: '#1aa6c4', on: '#04161d' }, light: { accent: '#0a7f99', strong: '#076a80', deep: '#076a80', on: '#ffffff' } },
+  signal: { label: 'Mint (default)', dark: { accent: '#6ee7bb', strong: '#a7f3d6', deep: '#2f9e78', on: '#06251b' }, light: { accent: '#087056', strong: '#065a45', deep: '#065a45', on: '#ffffff' } },
   scope: { label: 'ScopeLace blue', dark: { accent: '#5b78ff', strong: '#93a6ff', deep: '#2547f5', on: '#060a1a' }, light: { accent: '#2547f5', strong: '#1c37c4', deep: '#1c37c4', on: '#ffffff' } },
   violet: { label: 'Violet', dark: { accent: '#a78bfa', strong: '#c4b5fd', deep: '#7c3aed', on: '#140c26' }, light: { accent: '#6d28d9', strong: '#5b21b6', deep: '#5b21b6', on: '#ffffff' } },
 };
 
 export const SURFACES: Record<SurfaceId, { label: string; base: string; panel: string; raised: string }> = {
-  ink: { label: 'Deep ink (default)', base: '#0a101c', panel: '#111d2e', raised: '#17263b' },
+  ink: { label: 'Slate (default)', base: '#0d1117', panel: '#131b24', raised: '#182330' },
   graphite: { label: 'Graphite', base: '#080a0e', panel: '#10141a', raised: '#171c24' },
   midnight: { label: 'Midnight', base: '#060a14', panel: '#0d1422', raised: '#141d30' },
   carbon: { label: 'Carbon', base: '#000000', panel: '#0b0b0c', raised: '#151517' },
@@ -81,9 +81,10 @@ export function readAppearance(): Appearance {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Appearance>;
     return {
-      accent: v.accent && (v.accent === 'custom' || v.accent in ACCENTS) ? v.accent : DEFAULT_APPEARANCE.accent,
-      custom: typeof v.custom === 'string' && hex(v.custom) ? v.custom : DEFAULT_APPEARANCE.custom,
-      surface: v.surface && v.surface in SURFACES ? v.surface : DEFAULT_APPEARANCE.surface,
+      // One theme since 1.1: an accent or background saved by an older version is not applied.
+      accent: DEFAULT_APPEARANCE.accent,
+      custom: DEFAULT_APPEARANCE.custom,
+      surface: DEFAULT_APPEARANCE.surface,
       density: v.density === 'compact' ? 'compact' : 'comfortable',
       motion: v.motion === 'reduced' ? 'reduced' : 'full',
       palette: v.palette === 'cvd' ? 'cvd' : 'standard',

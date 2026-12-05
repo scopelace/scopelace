@@ -1,6 +1,33 @@
 # Changelog
 
-## 1.0.1 — unreleased
+## 1.1.0 — 2026-12-05
+
+- **Four stages:** Capture, Understand, Test and Report, in the menu and in a
+  bar on every page. New graphite and mint colours.
+- **Test cards:** a question and the status you expect, a recorded request to
+  take to your proxy, what came back next to it, and your verdict. A confirmed
+  card is a finding with both requests as evidence.
+- **Workflows:** access check across roles, what changed since you tested, and
+  retest a fixed bug.
+- **Changed since you tested it:** a card says when its operation answers in a
+  way not seen before your verdict.
+- **Several apps in one program:** test cards and workflows name each
+  operation's host, and cards filter by app.
+- **Full width:** the four stages span the page, and Report, Findings, Import,
+  Test cards and Workflows use the whole screen.
+- **Diagrams:** who reached an operation, on Tokens & IDs; the captured
+  sequence of each finding's proof in the report.
+- **Updates:** Settings has **Check for updates** (asks GitHub only when
+  pressed). Before any future database change, a copy of the database is saved
+  beside it (the three newest are kept).
+- **Send to Analysis:** from a request or endpoint to one screen with its
+  requests, who reached it, what the evidence does not cover and its test cards.
+- **Less on screen:** other stages fold in the menu; Overview, Traffic, Tokens
+  & IDs and the Test queue show details when asked; Settings has four tabs;
+  one theme in dark and light; a finding's sequence shows in the report.
+- No database change.
+
+## 1.0.1 — not released on its own; part of 1.1.0
 
 A shorter path from opening the app to the evidence. No database change.
 
@@ -17,7 +44,7 @@ A shorter path from opening the app to the evidence. No database change.
 - **Fix:** a ZAP message without a time is no longer stamped with the time of
   the sync.
 
-## 1.0.0 — unreleased
+## 1.0.0 — 2026-12-01
 
 The first public release of ScopeLace: a free, open-source workbench for
 security and QA testing of APIs and web applications. It runs on your own

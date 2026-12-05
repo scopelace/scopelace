@@ -14,6 +14,10 @@ import { ReviewPage } from './pages/review';
 import { ChecksPage } from './pages/checks';
 import { RunsPage } from './pages/runs';
 import { TestRunsPage } from './pages/test-runs';
+import { AnalyzePage } from './pages/analyze';
+import { WorkflowsPage } from './pages/workflows';
+import { TestCardPage } from './pages/test-card';
+import { TestCardsPage } from './pages/test-cards';
 import { TestCasesPage } from './pages/test-cases';
 import { RetestPage } from './pages/retest';
 import { TestNextPage } from './pages/test-next';
@@ -76,6 +80,10 @@ export function App() {
           <Route path="runs" element={<RunsPage />} />
           <Route path="test-runs" element={<TestRunsPage />} />
           <Route path="test-cases" element={<TestCasesPage />} />
+          <Route path="cards" element={<TestCardsPage />} />
+          <Route path="workflows" element={<WorkflowsPage />} />
+          <Route path="analyze/:endpointId" element={<AnalyzePage />} />
+          <Route path="card/:caseId" element={<TestCardPage />} />
           <Route path="retest" element={<RetestPage />} />
           <Route path="test-next" element={<TestNextPage />} />
           <Route path="changes" element={<ChangesPage />} />

@@ -18,39 +18,39 @@
   --radius-lg: 0.5rem;
   --radius-xl: 0.625rem;
 
-  /* Visual direction V2: deep ink ground, layered blue surfaces. Each colour
-     has one job: cyan = capture and primary actions, violet = relationships
-     and analysis, teal = connected / done, amber = needs review, coral =
-     errors. Always paired with a label. Text is at least 4.5:1 on panel. */
-  --color-base: #0a101c;
-  --color-panel: #111d2e;
-  --color-raised: #17263b;
+  /* Graphite ground. Each colour has one job: mint = your next action and
+     selection, blue = recorded evidence, amber = waiting for you, rose = a
+     recorded failure, lavender = grouped relationships, leaf green = passed.
+     Always paired with a label. */
+  --color-base: #0d1117;
+  --color-panel: #131b24;
+  --color-raised: #182330;
   --color-line: rgba(148, 178, 222, 0.12);
   --color-line-hot: rgba(148, 178, 222, 0.26);
-  --color-ink: #e8eef7;
-  --color-dim: #a5b3c7;
-  --color-faint: #8494aa;
+  --color-ink: #eaf1f8;
+  --color-dim: #a8b6c6;
+  --color-faint: #8b99ab;
 
-  --color-accent: #48d9f5;
-  --color-accent-strong: #8be8fa;
-  --color-accent-deep: #1aa6c4;
-  --color-on-accent: #04161d;
+  --color-accent: #6ee7bb;
+  --color-accent-strong: #a7f3d6;
+  --color-accent-deep: #2f9e78;
+  --color-on-accent: #06251b;
 
-  --color-good: #4ce0b3;
-  --color-warn: #ffca7d;
-  --color-bad: #ff8d9e;
-  --color-info: #7fb8ff;
+  --color-good: #98d872;
+  --color-warn: #ffd28a;
+  --color-bad: #ff9e9e;
+  --color-info: #92c5ff;
 
   /* HTTP methods. */
-  --color-m-get: #48d9f5;
-  --color-m-post: #ffca7d;
-  --color-m-put: #7fb8ff;
-  --color-m-patch: #ab95ff;
-  --color-m-delete: #ff8d9e;
-  --color-steel: #7fb8ff;
-  --color-violet: #ab95ff;
-  --color-cyan: #48d9f5;
-  --color-rose: #ff8d9e;
+  --color-m-get: #92c5ff;
+  --color-m-post: #ffd28a;
+  --color-m-put: #7fd7e8;
+  --color-m-patch: #c8b5ff;
+  --color-m-delete: #ff9e9e;
+  --color-steel: #92c5ff;
+  --color-violet: #c8b5ff;
+  --color-cyan: #92c5ff;
+  --color-rose: #ff9e9e;
 
   --tracking-eyebrow: 0.14em;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -59,7 +59,7 @@
 :root {
   color-scheme: dark;
   --shadow: #000;
-  --sidebar: #0c1524;
+  --sidebar: #0f151d;
   --bracket: color-mix(in oklab, var(--color-accent) 70%, transparent);
   --graph-edge: #8592a3;
   --graph-dot: rgba(255, 255, 255, 0.035);
@@ -76,24 +76,24 @@
   --color-dim: #46556b;
   --color-faint: #5f6d82;
 
-  --color-accent: #0a7f99;
-  --color-accent-strong: #076a80;
-  --color-accent-deep: #076a80;
+  --color-accent: #087056;
+  --color-accent-strong: #065a45;
+  --color-accent-deep: #065a45;
   --color-on-accent: #ffffff;
 
-  --color-good: #0b7a5b;
+  --color-good: #3f7a1c;
   --color-warn: #8f5b00;
   --color-bad: #c0364f;
   --color-info: #2a62b8;
 
-  --color-m-get: #0a7f99;
+  --color-m-get: #2a62b8;
   --color-m-post: #8f5b00;
   --color-m-put: #2a62b8;
   --color-m-patch: #6a4fd0;
   --color-m-delete: #c0364f;
   --color-steel: #2a62b8;
   --color-violet: #6a4fd0;
-  --color-cyan: #0a7f99;
+  --color-cyan: #2a62b8;
   --color-rose: #c0364f;
 
   --shadow: rgba(15, 23, 42, 0.35);

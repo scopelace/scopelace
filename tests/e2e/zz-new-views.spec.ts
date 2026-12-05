@@ -287,8 +287,10 @@ test('QA mode: done for today on Overview, technical settings folded away', asyn
     await page.goto(`${P}/settings`);
     await expect(page.getByRole('heading', { name: 'Team folder' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Background workers' })).toBeHidden();
-    await page.getByText(/^Technical details:/).click();
+    const sections = page.getByRole('radiogroup', { name: 'Settings section' });
+    await sections.getByRole('radio', { name: 'Connections' }).click();
     await expect(page.getByRole('heading', { name: 'Background workers' })).toBeVisible();
+    await sections.getByRole('radio', { name: 'Account and about' }).click();
     await expect(page.getByRole('heading', { name: 'About this install' })).toBeVisible();
   } finally {
     await page.request.put('/api/programs/teamboard-demo/focus', { headers, data: { focus: 'security' } });
@@ -506,7 +508,7 @@ test('what changed: A before an import, B from it; new, changed, tested-then-cha
 });
 
 test('tokens & IDs: how tokens flow, issuer to token to where it was sent, as fixed lanes', async ({ page }) => {
-  await page.goto(`${P}/relations`);
+  await page.goto(`${P}/relations?show=tokens`);
   const flows = page.getByRole('region', { name: 'How tokens flow' });
   await expect(flows).toBeVisible();
   const lane = flows.getByRole('listitem', { name: /from POST .*login/i }).first();
@@ -523,7 +525,7 @@ test('tokens & IDs: how tokens flow, issuer to token to where it was sent, as fi
   await page.screenshot({ path: 'docs/screenshots/57-token-flow.png', fullPage: false });
   // No sideways scroll on a phone: lanes stack top to bottom.
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${P}/relations`);
+  await page.goto(`${P}/relations?show=tokens`);
   await expect(page.getByRole('region', { name: 'How tokens flow' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 });
@@ -553,7 +555,7 @@ test('coverage by role: fill a column or a row at once, then undo', async ({ pag
 });
 
 test('investigate: a test user with tokens, endpoints and shared IDs; follow an ID to everyone who asked for it', async ({ page }) => {
-  await page.goto(`${P}/relations`);
+  await page.goto(`${P}/relations?show=investigate`);
   const inv = page.getByRole('region', { name: 'Investigate' });
   await expect(inv).toBeVisible();
   await inv.scrollIntoViewIfNeeded();

@@ -16,8 +16,7 @@ QA teams get a QA mode with the same engine and plain names: endpoints to
 test, test cases (written, imported, suggested or from JUnit and Newman runs),
 defects with retest, test runs per build and a release gate that can fail CI.
 
-> **Version 1.0.0.** Tested on macOS, Linux and Windows; the checks run in CI
-> on all three.
+> **Version 1.1.0.** The checks run in CI on macOS, Linux and Windows. Hands-on testing of this version on Windows is still to come.
 > What is in it and what comes next: [docs/status.md](docs/status.md).
 
 ![ScopeLace: drop a result file, get leads](docs/demo/scopelace-demo.gif)
@@ -67,8 +66,8 @@ pnpm start                # http://127.0.0.1:8765
 | --- | --- | --- |
 | 1 | **Set up the program** | Guided setup or a platform scope export (HackerOne, Bugcrowd, Intigriti, YesWeHack). Exclusions first, authorization expiry, kill switch, the program's required headers and rate limit. |
 | 2 | **Capture** | Browse through your proxy, or use the browser extension. ScopeLace syncs from Caido, ZAP and Burp, reads HAR and tool output from a drop folder, and drops out-of-scope traffic before it is stored. |
-| 3 | **Attack surface** | Endpoints by resource with Start here (what to look at first, and why), Tokens & IDs, Hosts & subdomains, Routes in JavaScript, Access Matrix (which test user can call what), Roles side by side (one folder tree, a column per role: where roles differ, the same object for several users, what a guest reached), Coverage by role (what was verified per test user and environment), Leads, ~150 watch rules in packs (OWASP web and API, known CVEs, stacks). |
-| 4 | **Test in your proxy** | *Next to test* says what to try and why. Send a request to Caido Replay or Burp Repeater as a new tab; *Back from Proxy* shows what you changed and whether the answer moved. |
+| 3 | **Understand** | Endpoints by resource with Start here (what to look at first, and why), Tokens & IDs, Hosts & subdomains, Routes in JavaScript, Access Matrix (which test user can call what), Roles side by side (one folder tree, a column per role: where roles differ, the same object for several users, what a guest reached), Coverage by role (what was verified per test user and environment), Leads, ~150 watch rules in packs (OWASP web and API, known CVEs, stacks). |
+| 4 | **Test in your proxy** | A *test card* holds your question and the status you expect; send a recorded request to Caido Replay or Burp Repeater as a new tab, bring the answer back and decide. *Test queue* says what to look at and why; *Back from Proxy* shows what differs and whether the answer moved. |
 | 5 | **Report** | A side-by-side proof view saved as an image, steps written from the captures, every finding labelled *Demonstrated* or *Confirmed by hand*, impact stories that are only as strong as their weakest step, plausible risks kept apart. Submissions for HackerOne, Bugcrowd, Intigriti and YesWeHack, or a GitHub/Jira ticket for the team fixing it, Markdown or PDF. |
 
 <table>
@@ -88,7 +87,7 @@ pnpm start                # http://127.0.0.1:8765
 
 <table>
 <tr>
-<td width="33%"><img alt="Back from Proxy" src="docs/screenshots/34-back-from-proxy.png"><br><sub>Back from Proxy: what changed in your resend</sub></td>
+<td width="33%"><img alt="Back from Proxy" src="docs/screenshots/34-back-from-proxy.png"><br><sub>Back from Proxy: what differs, and whether the answer moved</sub></td>
 <td width="33%"><img alt="Report" src="docs/screenshots/24-report.png"><br><sub>A report with proof, ready for the platform</sub></td>
 <td width="33%"><img alt="Scope and kill switch" src="docs/screenshots/05-scope-kill-switch.png"><br><sub>Scope rules and the kill switch</sub></td>
 </tr>
@@ -164,7 +163,7 @@ What each tool gives and the output option to use: [docs/toolkit.md](docs/toolki
 | Area | What you get |
 | --- | --- |
 | Attack surface | Endpoints by resource as cards (Start here on top), a left-to-right flow or a folder list with tested bars and mark-a-folder actions, Tokens & IDs as token-flow lanes (issued by → token → sent to), an Investigate view of one test user or object ID, and cards around one endpoint (path between two endpoints as steps), Hosts & subdomains grouped by domain and subdomain (alive or not, services, stack, TLS, tested), Routes in JavaScript, Spec vs traffic, case files |
-| Testing | Decoder (encoded IDs and their neighbours), Callbacks (OAST) with tagged payloads, request editor, side-by-side request comparison, endpoint page with next steps and copy as curl |
+| Testing | Test cards (question, expected status, your proxy, what came back, verdict), Send to Analysis (everything stored about one operation, and what is not covered), Decoder (encoded IDs and their neighbours), Callbacks (OAST) with tagged payloads, request editor, side-by-side request comparison, endpoint page with next steps and copy as curl |
 | Analysis | A traffic query language (`status:2xx and resp.body:"email" user:alice`, regex, saved queries), Access Matrix with test users named by credential fingerprint, session timeline per user, Endpoint queue, passive modules with Explain mode, ⌘K search everywhere |
 | Watch rules | About 150 ready-made rules in packs, suggested from the stack in your traffic; drafted by the local AI from plain words or a finding; tested before saving; notify on match; share your own rules as a pack file and import others' (checked, switched off) |
 | Findings | Board (ideas, checking, confirmed, reported), classes and CWE, CVSS 3.1 scored on the server, screenshots and files, "where else?" variants |
@@ -175,7 +174,7 @@ What each tool gives and the output option to use: [docs/toolkit.md](docs/toolki
 | Learning | Five labs with planted bugs, answer keys, missions with hints and a Scorecard: ShopLab (shop), TeamBoard (access control), GraphLab (GraphQL), WalletLab (business logic), FileHub (file handling) |
 | Notifications | A bell with the unread count and an in-app inbox, desktop alerts, optional phone push through ntfy (event and counts only) |
 | Reading the data | *What this traffic shows* in plain sentences; vitals with trends against the previous period; answers over time per endpoint; a relationships matrix; big-screen layouts; text size and colour-blind safe status colours |
-| Interface | One sidebar in workflow order with related pages as tabs (Missions and Scorecard appear in lab programs), light and dark themes, first-run tour, keyboard shortcuts (`?`, `g` then a letter, ⌘K, j/k) |
+| Interface | Four stages (Capture, Understand, Test, Report) with where each stands, related pages as tabs (Missions and Scorecard appear in lab programs), light and dark themes, first-run tour, keyboard shortcuts (`?`, `g` then a letter, ⌘K, j/k) |
 
 </details>
 

@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { Maximize2 } from 'lucide-react';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import { useLocation, useParams, useSearchParams } from 'react-router';
+import { type ReactNode, useMemo, useState } from 'react';
+import { useParams, useSearchParams } from 'react-router';
 import { FlowChain } from '../components/flow-chain';
 import { PathPicker, shortestPath } from '../components/graph/insight';
-import { cn, Method, Panel } from '../components/ui';
+import { cn, Method, Panel, Segmented } from '../components/ui';
 import { MapHeader } from '../components/map-header';
 import { FocusView } from '../components/graph/focus-view';
 import { useGraphInsight } from '../components/graph/insight';
@@ -31,6 +31,14 @@ const KINDS = Object.keys(EDGE_STYLE) as EdgeKind[];
  * calls in time order. No whole-program drawing: past a handful of links it
  * is a tangle that says less than the cards.
  */
+type View = 'endpoint' | 'tokens' | 'investigate' | 'paths';
+const VIEWS: { value: View; label: string }[] = [
+  { value: 'endpoint', label: 'Around one endpoint' },
+  { value: 'tokens', label: 'How tokens flow' },
+  { value: 'investigate', label: 'Investigate' },
+  { value: 'paths', label: 'Paths and flows' },
+];
+
 /** How wide the token graphs are drawn; they scroll sideways when wider than the page. */
 const GRAPH_WIDTH: Record<FlowSize, string> = { small: '760px', medium: '1100px', large: '1600px', fit: '100%' };
 
@@ -42,21 +50,25 @@ export function Relations() {
   const [show, setShow] = useState<Record<EdgeKind, boolean>>({ issues: true, 'same-credential': true, 'shares-id': true });
   const rel = useQuery({ queryKey: ['program', programId, 'relations'], queryFn: () => graphApi.relations(programId) });
   const eps = useQuery({ queryKey: ['program', programId, 'endpoints'], queryFn: () => api.endpoints(programId) });
-  const { hash } = useLocation();
-  const ready = Boolean(rel.data && eps.data);
-  // "Show on map" arrives at the selected operation, below the token lanes.
-  useEffect(() => {
-    if (ready && hash === '#around-endpoint') document.getElementById('around-endpoint')?.scrollIntoView({ block: 'start' });
-  }, [ready, hash]);
   const byId = useMemo(() => Object.fromEntries((eps.data ?? []).map((e) => [e.id, e])) as Record<string, Endpoint>, [eps.data]);
   const insight = useGraphInsight(programId);
   // Picking an endpoint in a token lane puts it in the middle of the cards below.
-  const pick = (id: string) => {
-    setFocus(id);
-    requestAnimationFrame(() => document.getElementById('around-endpoint')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  };
   // The investigated subject lives in the address (?inv=user:<id> or ?inv=id:<value>), so Back returns to it.
   const [params, setParams] = useSearchParams();
+  const asked = params.get('show') as View | null;
+  const view: View = asked && VIEWS.some((v) => v.value === asked) ? asked : params.get('inv') ? 'investigate' : 'endpoint';
+  const show_ = (v: View, id?: string) => setParams((p) => {
+    const next = new URLSearchParams(p);
+    next.set('show', v);
+    if (v !== 'investigate') next.delete('inv');
+    if (id) next.set('focus', id);
+    return next;
+  }, { replace: true });
+  // Picking an endpoint in a token lane or an investigation puts it in the middle.
+  const pick = (id: string) => {
+    setFocus(id);
+    show_('endpoint', id);
+  };
   const invRaw = params.get('inv');
   const subject: Subject | null = invRaw?.startsWith('user:') ? { kind: 'user', id: invRaw.slice(5) } : invRaw?.startsWith('id:') ? { kind: 'id', value: invRaw.slice(3) } : null;
   const setSubject = (s: Subject | null) => setParams((p) => {
@@ -100,6 +112,8 @@ export function Relations() {
           {rel.data!.widelyShared!.length > 3 && ` and ${rel.data!.widelyShared!.length - 3} more`}. A session sent to that many endpoints links everything to everything, which says nothing about how they relate.
         </p>
       )}
+      <Segmented className="mb-3" label="Show" hideLabel value={view} onChange={(v) => show_(v)} options={VIEWS} />
+      {(view === 'tokens' || view === 'investigate') && (<>
       {/* The two token graphs share one size and one full screen. */}
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs" role="toolbar" aria-label="Token graphs view">
         <span className="text-faint">Size</span>
@@ -117,11 +131,13 @@ export function Relations() {
       <FullScreen on={full} title="Tokens & IDs" onExit={() => setFull(false)}>
         <div className="overflow-x-auto">
           <div style={{ width: GRAPH_WIDTH[size], maxWidth: size === 'fit' ? '100%' : undefined }}>
-            {rel.data?.tokenFlows && <TokenFlows flows={rel.data.tokenFlows} byId={byId} insight={insight.byId} identities={insight.identities} selected={focus} onSelect={pick} />}
-            <InvestigateView programId={programId} identities={[...insight.identities.values()]} subject={subject} setSubject={setSubject} onEndpoint={pick} />
+            {view === 'tokens' && rel.data?.tokenFlows && <TokenFlows flows={rel.data.tokenFlows} byId={byId} insight={insight.byId} identities={insight.identities} selected={focus} onSelect={pick} />}
+            {view === 'investigate' && <InvestigateView programId={programId} identities={[...insight.identities.values()]} subject={subject} setSubject={setSubject} onEndpoint={pick} />}
           </div>
         </div>
       </FullScreen>
+      </>)}
+      {view === 'endpoint' && (<>
       <h2 id="around-endpoint" className="mb-2 scroll-mt-4 text-sm font-semibold text-ink">Around one endpoint</h2>
       <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Link types">
         {KINDS.map((k) => (
@@ -146,7 +162,9 @@ export function Relations() {
         <p role="note" className="mb-3 text-sm text-dim">No relationships found yet. Links appear when traffic contains credentials or IDs shared across endpoints.</p>
       )}
       <FocusView programId={programId} edges={shownEdges} byId={byId} style={EDGE_STYLE} focus={focus} setFocus={setFocus} />
-      <Panel title="Path between two endpoints" className="mt-4">
+      </>)}
+      {view === 'paths' && (<>
+      <Panel title="Path between two endpoints">
         <p className="mb-2 text-xs text-dim">How one endpoint reaches another through tokens and IDs, one step at a time.</p>
         <PathPicker options={pathOptions} from={path.from} to={path.to} onChange={(from, to) => setPath({ from, to })} result={pathIdx === undefined ? undefined : pathIdx === null ? null : pathIdx.length} />
         {steps && (
@@ -160,7 +178,7 @@ export function Relations() {
                   </span>
                 )}
                 <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-accent/60 font-mono text-[11px] text-accent">{i + 1}</span>
-                <button type="button" onClick={() => setFocus(st.id)} className="flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 hover:bg-raised" title="Put this endpoint in the middle above">
+                <button type="button" onClick={() => pick(st.id)} className="flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 hover:bg-raised" title="Put this endpoint in the middle">
                   <Method m={byId[st.id]!.method} /><span className="truncate font-mono text-ink">{byId[st.id]!.pathTemplate}</span>
                 </button>
               </li>
@@ -175,6 +193,7 @@ export function Relations() {
           {rel.data?.flows.slice(0, 20).map((f) => <FlowChain key={f.fingerprint} flow={f} endpoints={byId} programId={programId} />)}
         </div>
       </Panel>
+      </>)}
     </div>
   );
 }

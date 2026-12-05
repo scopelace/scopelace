@@ -102,14 +102,19 @@ export function Overview() {
         <div className="space-y-4">
           <MetricRow programId={programId} />
           {!qa && <AccessHint programId={programId} />}
-          <div className={qa ? 'grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]' : 'grid gap-4 lg:grid-cols-2 xl:grid-cols-3'}>
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">
             <NextActions programId={programId} />
-            {!qa && <InvestigationFlow programId={programId} />}
             <CaptureHealth programId={programId} live={live} />
           </div>
-          <ModelIdeas programId={programId} />
           <SinceLastVisit programId={programId} />
-          <TeamActivity programId={programId} />
+          <details className="group" aria-label="More about this program">
+            <summary className="cursor-pointer select-none rounded-lg border border-line bg-panel px-4 py-3 text-sm text-dim hover:text-ink">More about this program: findings pipeline, model ideas and team activity</summary>
+            <div className="mt-4 space-y-4">
+              {!qa && <InvestigationFlow programId={programId} />}
+              <ModelIdeas programId={programId} />
+              <TeamActivity programId={programId} />
+            </div>
+          </details>
           <details className="group" aria-label="Traffic and trends">
             <summary className="cursor-pointer select-none rounded-lg border border-line bg-panel px-4 py-3 text-sm text-dim hover:text-ink">Traffic and trends: requests over time, vitals and the surface by resource</summary>
             <div className="mt-4 space-y-4">

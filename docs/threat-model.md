@@ -102,6 +102,12 @@ content, which belong to the target: use it only where the program's rules
 allow third-party processing, and prefer a provider in your own cloud
 account (Bedrock, Vertex AI, Foundry, Azure OpenAI) for client work.
 
+**Update check.** Only when you press **Check for updates** in Settings does
+ScopeLace ask GitHub's API for the newest release number. Nothing about your
+install or data is sent beyond what any web request carries (your address and
+the name "ScopeLace"). It never checks by itself and never downloads or
+installs anything.
+
 **Organisation policy.** A read-only file (`SCOPELACE_POLICY_FILE`, or
 `policy.json` in the data folder) can switch cloud models off, allow only some
 providers and cap the monthly spend. ScopeLace never writes it, and a file it

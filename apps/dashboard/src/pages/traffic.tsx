@@ -133,8 +133,13 @@ function Detail({ programId, id, onClose }: { programId: string; id: string; onC
             </Link>
           )}
           {x && (
-            <Link to={`/p/${programId}/relations?focus=${x.endpointId}#around-endpoint`} className={tool}>
+            <Link to={`/p/${programId}/relations?focus=${x.endpointId}`} className={tool}>
               Show on map <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+            </Link>
+          )}
+          {x && (
+            <Link to={`/p/${programId}/analyze/${x.endpointId}?request=${x.id}`} className={tool}>
+              Send to Analysis <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
           )}
           {x && <CopyButton text={rawRequest(x)} label="Copy raw" />}
@@ -257,6 +262,10 @@ export function Traffic() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [selected, setSelected]);
+  // Dates, WebSockets and the query language wait under "More filters" until used.
+  const extra = Boolean(query || filters.ws || filters.from || filters.to);
+  const [moreOpen, setMore] = useState(false);
+  const more = moreOpen || extra;
   // The full charts are one click away; the table comes first.
   const [charts, setCharts] = useState(() => {
     try {
@@ -291,7 +300,7 @@ export function Traffic() {
       )}
       {!query && <TrafficStrip programId={programId} stats={stats.data} filters={filters} set={set} charts={charts} onCharts={toggleCharts} />}
       {charts && !query && <TrafficOverview programId={programId} stats={stats.data} filters={filters} set={set} />}
-      <QueryBar programId={programId} value={query} onRun={(q) => set('query', q)} error={search.error} summary={searchSummary} />
+      {more && <QueryBar programId={programId} value={query} onRun={(q) => set('query', q)} error={search.error} summary={searchSummary} />}
       {!query && <div className="mb-4 flex flex-wrap gap-2" role="search">
         <select aria-label="Host" className={select} value={filters.host} onChange={(e) => set('host', e.target.value)}>
           <option value="">All hosts</option>
@@ -306,19 +315,24 @@ export function Traffic() {
           {['2xx', '3xx', '4xx', '5xx'].map((s) => <option key={s}>{s}</option>)}
         </select>
         <input aria-label="Path contains" className={`${select} w-64`} placeholder="Path contains…" value={filters.q} onChange={(e) => set('q', e.target.value)} />
-        <label className="inline-flex items-center gap-2 rounded-lg border border-line bg-raised px-2 py-1.5 text-sm text-dim">
-          <input type="checkbox" checked={filters.ws === '1'} onChange={(e) => set('ws', e.target.checked ? '1' : '')} /> WebSockets only
-        </label>
         <select aria-label="Source" className={select} value={filters.source} onChange={(e) => set('source', e.target.value)}>
           <option value="">All sources</option>
           {sources.data?.map((s) => <option key={s.source} value={s.source}>{sourceLabel(s.source)} ({s.requests})</option>)}
         </select>
+        <button type="button" aria-expanded={more} disabled={extra} onClick={() => setMore(!moreOpen)} className="rounded-lg border border-line px-3 py-1.5 text-sm text-dim hover:text-ink disabled:opacity-60">
+          {more ? 'Fewer filters' : 'More filters'}
+        </button>
+        {more && <>
+        <label className="inline-flex items-center gap-2 rounded-lg border border-line bg-raised px-2 py-1.5 text-sm text-dim">
+          <input type="checkbox" checked={filters.ws === '1'} onChange={(e) => set('ws', e.target.checked ? '1' : '')} /> WebSockets only
+        </label>
         <label className="inline-flex items-center gap-2 text-sm text-dim">Captured from
           <input type="date" className={select} value={filters.from} max={filters.to || undefined} onChange={(e) => set('from', e.target.value)} />
         </label>
         <label className="inline-flex items-center gap-2 text-sm text-dim">to
           <input type="date" aria-label="Captured to" className={select} value={filters.to} min={filters.from || undefined} onChange={(e) => set('to', e.target.value)} />
         </label>
+        </>}
         {Object.values(filters).some(Boolean) && (
           <button type="button" className="rounded-lg border border-line px-2 py-1 text-xs text-dim hover:text-ink" onClick={() => setParams(selected ? { open: selected } : {}, { replace: true })}>
             Clear filters

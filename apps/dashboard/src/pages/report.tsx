@@ -6,7 +6,7 @@ import { SUBMISSION_PLATFORMS, SubmissionEditor } from '../components/submission
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Button, cn, ErrorNote, PageHeader, Panel, Stat } from '../components/ui';
-import { api, findingsApi, type Report, type RetestVerdict, type TestResult } from '../lib/api';
+import { api, findingsApi, type Report, type RetestVerdict, type TestResult, type PocBlock } from '../lib/api';
 import { RESULT, STATE } from '../lib/results';
 
 const SEV = ['critical', 'high', 'medium', 'low', 'info'];
@@ -168,6 +168,29 @@ function TestCasesPanel({ r, programId }: { r: Report; programId: string }) {
   );
 }
 
+/** Who asked for what and what came back, one lane per captured request of the proof. */
+function ProofSequence({ blocks }: { blocks: PocBlock[] }) {
+  const box = 'rounded-md border border-line bg-raised px-2.5 py-1 text-xs';
+  return (
+    <ol aria-label="Sequence" className="space-y-1.5">
+      {blocks.map((b, i) => {
+        const [method = '', target = ''] = (b.request.split('\n', 1)[0] ?? '').split(' ');
+        const bad = b.role === 'proof';
+        return (
+          <li key={i} className="flex break-inside-avoid flex-wrap items-center gap-2">
+            <span className={box}>{b.identity ?? 'no named user'}</span>
+            <span aria-hidden className={cn('h-0.5 w-6', bad ? 'bg-bad' : 'bg-info')} />
+            <span className={cn(box, 'break-all font-mono')}>{method} {target.replace(/^https?:\/\/[^/]+/, '')}</span>
+            <span aria-hidden className={cn('h-0.5 w-6', bad ? 'bg-bad' : 'bg-info')} />
+            <span className={cn(box, 'font-mono', bad && 'border-bad/60')}>{b.status || 'no response'}</span>
+            <span className="text-[11px] text-faint">{bad ? 'proof' : 'baseline'}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 export function ReportPage() {
   const { programId = '' } = useParams();
   const q = useQuery({ queryKey: ['program', programId, 'report'], queryFn: () => api.report(programId) });
@@ -186,7 +209,7 @@ export function ReportPage() {
   };
 
   return (
-    <div className="report max-w-5xl">
+    <div className="report">
       <PageHeader
         eyebrow="Analyse"
         title="Report"
@@ -295,6 +318,7 @@ export function ReportPage() {
                   {f.fix && (<><div className="mt-2 text-xs font-medium text-ink">How to fix</div><p className="text-sm text-dim">{f.fix}</p></>)}
                   {f.poc.blocks.length > 0 && (
                     <div className="mt-2 space-y-2">
+                      <ProofSequence blocks={f.poc.blocks} />
                       <div className="text-xs font-medium text-ink">Proof of concept</div>
                       {f.poc.blocks.map((b, i) => (
                         <div key={i} className="rounded-lg border border-line">

@@ -70,7 +70,7 @@ export function ReturnedPage() {
         eyebrow="Test"
         title="Back from Proxy"
         help="returned"
-        subtitle="Requests you changed and resent in your proxy, next to the first one: what you changed, and whether the answer moved. Click a row for the details; Compare keeps a pair as proof."
+        subtitle="Requests seen again after the first time (resent from your proxy, or recorded again, for example by another user): what differs, and whether the answer moved. Compare keeps a pair as proof."
       />
       {(() => {
         const how = (
@@ -97,7 +97,7 @@ export function ReturnedPage() {
       {q.data && q.data.length > 0 && (
         <div className="mb-4 grid grid-cols-3 gap-3" aria-label="Summary">
           {[
-            { label: 'Resends back', value: allRepeats, tone: 'text-ink' },
+            { label: 'Came back', value: allRepeats, tone: 'text-ink' },
             { label: 'Answer changed', value: moved, tone: moved ? 'text-warn' : 'text-ink' },
             { label: 'Endpoints', value: (q.data ?? []).length, tone: 'text-ink' },
           ].map((x) => (
@@ -117,8 +117,8 @@ export function ReturnedPage() {
           </select>
         </label>
         <span className="h-4 w-px bg-line" aria-hidden />
-        <span className="flex flex-wrap items-center gap-1" role="group" aria-label="What you changed">
-          <span className="mr-1 text-dim">Changed</span>
+        <span className="flex flex-wrap items-center gap-1" role="group" aria-label="What differs">
+          <span className="mr-1 text-dim">Differs in</span>
           {(['', ...KINDS] as const).map((k) => (
             <button key={k || 'any'} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={cn('rounded-md px-2 py-1 transition', kind === k ? 'bg-accent/15 text-ink ring-1 ring-accent/50' : 'text-dim hover:bg-raised hover:text-ink')}>
               {k ? KIND[k].label : 'Anything'}
@@ -131,14 +131,14 @@ export function ReturnedPage() {
       </div>
       <ErrorNote error={q.error} />
       {q.data && rows.length === 0 ? (
-        <Empty title="Nothing sent again yet">Resend a request from your proxy, bring it back (sync or drop the file), and it appears here next to the original.</Empty>
+        <Empty title="Nothing has come back yet">Resend a request from your proxy, bring it back (sync or drop the file), and it appears here next to the original.</Empty>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-line bg-panel">
-          <table className="w-full text-sm" aria-label="Resent requests">
+          <table className="w-full text-sm" aria-label="Requests that came back">
             <thead className="bg-raised text-left text-[11px] uppercase tracking-[0.1em] text-faint">
               <tr>
                 <th className="px-3 py-2 font-medium">Answer</th>
-                <th className="px-3 py-2 font-medium">What you changed</th>
+                <th className="px-3 py-2 font-medium">What differs</th>
                 <th className="px-3 py-2 font-medium">Who · through</th>
                 <th className="px-3 py-2 font-medium">When</th>
                 <th className="px-3 py-2" />
@@ -172,7 +172,7 @@ export function ReturnedPage() {
                         </td>
                         <td className="px-3 py-2">
                           <span className="flex flex-wrap gap-1">
-                            {r.changes && r.changes.length === 0 && <span className="text-xs text-faint">sent unchanged</span>}
+                            {r.changes && r.changes.length === 0 && <span className="text-xs text-faint">no difference</span>}
                             {kinds.map((k) => (
                               <span key={k} className="rounded px-1.5 py-0.5 text-[11px] font-medium" style={{ color: KIND[k].color, background: `color-mix(in oklab, ${KIND[k].color} 12%, transparent)` }}>{KIND[k].label}</span>
                             ))}

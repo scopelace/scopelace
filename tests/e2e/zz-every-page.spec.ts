@@ -13,7 +13,7 @@ import { signIn } from './auth';
 const PAGES = [
   'overview', 'import', 'traffic', 'endpoints', 'contract', 'scope', 'discovery', 'map', 'flow', 'surface', 'relations', 'hosts', 'js',
   'review', 'checks', 'checks?role=qa', 'test-next', 'changes', 'access', 'roles', 'role-coverage', 'access?view=timeline', 'returned', 'runs', 'compare', 'decoder', 'callbacks',
-  'rules', 'operations', 'ai', 'findings', 'leads', 'goals', 'tracking', 'retest', 'test-cases', 'report', 'test-runs', 'journal', 'coverage', 'missions', 'scorecard',
+  'rules', 'operations', 'ai', 'findings', 'leads', 'goals', 'tracking', 'retest', 'cards', 'workflows', 'test-cases', 'report', 'test-runs', 'journal', 'coverage', 'missions', 'scorecard',
   'notifications', 'settings', 'readers', 'audit', 'help',
 ];
 const LABS = ['shoplab', 'teamboard', 'graphlab', 'walletlab', 'filehub'];

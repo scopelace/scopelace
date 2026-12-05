@@ -59,7 +59,8 @@ const TABS: Record<string, [string, string]> = {
   Leads: ['Findings', 'Leads'],
   'Retest queue': ['Findings', 'Retest queue'],
   'Goal map': ['Findings', 'Goal map'],
-  'Test runs': ['Test cases', 'Test runs'],
+  'Test cases': ['Test cards', 'Test cases'],
+  'Test runs': ['Test cards', 'Test runs'],
   Journal: ['Report', 'Notes'],
   Notes: ['Report', 'Notes'],
   Coverage: ['Report', 'Coverage'],
@@ -70,9 +71,20 @@ const TABS: Record<string, [string, string]> = {
   Notifications: ['Settings', 'Notifications'],
 };
 
+/** Inside a stage the other stages are folded; open them all (not "More tools"). */
+export async function openStages(page: Page): Promise<void> {
+  const side = page.getByRole('navigation', { name: 'Workspaces' });
+  await side.waitFor();
+  for (const name of ['1 Capture', '2 Understand', '3 Test', '4 Report']) {
+    const group = side.getByRole('button', { name, exact: true });
+    if ((await group.count()) && (await group.getAttribute('aria-expanded')) === 'false') await group.click();
+  }
+}
+
 /** Opens a page from the sidebar: its own entry when it has one (QA mode lists some), else its job and then the tab. */
 export async function navTo(page: Page, name: string): Promise<void> {
   const side = page.getByRole('navigation', { name: 'Workspaces' });
+  await openStages(page);
   const own = side.getByRole('link', { name, exact: true });
   if (await own.count()) return own.click();
   const entry = ENTRY[name];

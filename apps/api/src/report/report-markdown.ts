@@ -1,4 +1,4 @@
-import { pocMarkdown, storyMarkdown } from '@scopelace/core';
+import { pocMarkdown, sequenceMarkdown, storyMarkdown } from '@scopelace/core';
 import { ASVS_CHAPTERS } from '../coverage/checklist';
 import type { Report, ReportFinding, RetestVerdict, RoleStatusWord, TestResult } from './report.service';
 
@@ -282,6 +282,7 @@ function findingMarkdown(f: ReportFinding): string[] {
     '',
     '**Evidence.** ' + (f.evidence || (f.poc.blocks.length ? 'See the proof of concept below.' : '(add the evidence)')),
     '',
+    ...sequenceMarkdown(f.poc.blocks),
     ...pocMarkdown(f.poc.blocks, f.poc.comparison),
     ...(f.fix ? ['**How to fix.** ' + f.fix, ''] : []),
     ...(f.attachments.length ? ['**Attachments** (sent separately): ' + f.attachments.map((a) => a.name).join(', '), ''] : []),

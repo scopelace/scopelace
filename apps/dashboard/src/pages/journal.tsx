@@ -12,7 +12,7 @@ export function JournalPage() {
   const { programId = '' } = useParams();
   const comments = useQuery({ queryKey: ['program', programId, 'comments', 'all'], queryFn: () => findingsApi.allComments(programId) });
   return (
-    <div className="max-w-4xl">
+    <div>
       <PageHeader title="Notes" help="journal" subtitle="What you tried, what you saw, what to do next, and the team's discussion of each finding. Endpoint notes show on the endpoint too. Everything is masked; your work log goes into the report." />
       <JournalPanel programId={programId} title="Work log" />
       <Panel title="Discussion on findings" className="mt-4">

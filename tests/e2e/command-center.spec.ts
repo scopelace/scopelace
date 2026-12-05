@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { E2E_USER, navTo, signIn } from './auth';
+import { E2E_USER, navTo, openStages, signIn } from './auth';
 
 const root = join(import.meta.dirname, '..', '..');
 const scopeFile = join(root, 'examples/scopes/shoplab.scope.json');
@@ -78,6 +78,7 @@ test('v0.1 walkthrough: program, preview, import, explore, kill switch', async (
   await expect(page.getByRole('group', { name: 'Endpoints' })).toContainText('5');
   await expect(page.getByRole('group', { name: 'Refused' })).toContainText('3');
   // The import shows once, in the team's activity, not in a separate event list.
+  await page.getByText(/More about this program/).click();
   await expect(page.getByRole('list', { name: 'Team activity' })).toContainText(/imported .*: 6 kept, 3 refused/);
   await page.screenshot({ path: join(shots, '02-overview.png'), fullPage: true });
 
@@ -164,6 +165,7 @@ test('graphs: attack surface, case file, relationships and flows', async ({ page
   await expect(page.getByRole('heading', { name: 'Next to test' })).toBeVisible();
   await page.getByRole('button', { name: /^Endpoints \(\d+\)$/ }).click();
   await expect(page.getByRole('list', { name: 'Waiting for review' }).getByRole('button', { name: /\/api\// }).first()).toBeVisible();
+  await page.getByRole('list', { name: 'Waiting for review' }).getByRole('button', { name: /\/api\// }).first().click();
   await expect(page.getByRole('complementary', { name: 'Context' })).toBeVisible();
   // Checks: what the traffic says is worth a look, for research and for QA.
   await page.goto('/p/shoplab-local/checks');
@@ -182,6 +184,7 @@ test('graphs: attack surface, case file, relationships and flows', async ({ page
   await expect(page.getByRole('region', { name: 'Link details' })).toBeVisible();
   await page.screenshot({ path: join(shots, '08b-relationships-focus.png'), fullPage: true });
   // A path between two endpoints reads as numbered steps.
+  await page.getByRole('radiogroup', { name: 'Show', exact: true }).getByRole('radio', { name: 'Paths and flows' }).click();
   const pick = async (label: string, text: string) => {
     const sel = page.getByLabel(label);
     const name = (await sel.locator('option', { hasText: text }).first().textContent())!;
@@ -293,9 +296,13 @@ test('notifications inbox and settings & logs', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Mark all read' })).toBeDisabled();
 
   await nav('Settings & Logs').click();
+  const section = (name: string) => page.getByRole('radiogroup', { name: 'Settings section' }).getByRole('radio', { name }).click();
+  await section('Connections');
   await expect(page.getByText('AI analysis worker')).toBeVisible();
   await expect(page.getByText('fully offline')).toBeVisible();
+  await section('Account and about');
   await expect(page.getByText(/Signed in as/)).toContainText('e2e-owner');
+  await section('This program');
   // Who is testing, changeable here without a password.
   const who = page.getByRole('radiogroup', { name: 'Who is testing' });
   await who.getByRole('radio', { name: /^Both/ }).click();
@@ -309,10 +316,10 @@ test('notifications inbox and settings & logs', async ({ page }) => {
   await who.getByRole('radio', { name: /Security research/ }).click();
   await expect(who.getByRole('radio', { name: /Security research/ })).toHaveAttribute('aria-checked', 'true');
   // The read-only MCP server for the AI client you already use.
+  await section('Connections');
   await page.getByText('Use it from your AI client (MCP)').click();
   await expect(page.getByLabel('MCP client configuration')).toContainText('scopelace-mcp.mjs');
   await expect(page.getByLabel('MCP client configuration')).toContainText('SCOPELACE_KEY');
-  await page.screenshot({ path: join(shots, '17-settings.png'), fullPage: true });
 });
 
 test('step-up: sensitive actions ask for the password first', async ({ page }) => {
@@ -404,6 +411,7 @@ test('report and scope suggestions', async ({ page }) => {
   await expect(page.getByText('The program covers it?')).toBeVisible();
   await page.getByRole('button', { name: 'Cancel' }).click();
 
+  await openStages(page);
   await page.getByRole('link', { name: 'Report', exact: true }).click();
   const report = page.getByRole('article', { name: 'Report' });
   await expect(report.getByRole('heading', { name: /Security assessment: ShopLab/ })).toBeVisible();
@@ -452,7 +460,7 @@ test('graph insight: link details, path, test state on the map', async ({ page }
   await expect(page.getByRole('heading', { name: 'Compare Requests' })).toBeVisible();
   await expect(page.getByText(/Identical|lines? differ/).first()).toBeVisible();
 
-  await page.goto('/p/shoplab-local/relations');
+  await page.goto('/p/shoplab-local/relations?show=paths');
   const from = page.getByLabel('Path from');
   await expect.poll(() => from.locator('option').count()).toBeGreaterThan(2);
   const opts = await from.locator('option').allTextContents();
@@ -620,7 +628,7 @@ test('map cards follow the shared filter with a saved view; flows list a credent
   await expect(map.getByRole('listitem', { name: 'Resource /orders' })).toBeVisible();
 
   // A credential's calls, in order, on Relationships.
-  await page.goto('/p/shoplab-local/relations');
+  await page.goto('/p/shoplab-local/relations?show=paths');
   await expect(page.getByRole('list', { name: /^Flow of / }).first().getByRole('listitem').first()).toBeVisible();
 });
 
@@ -817,7 +825,7 @@ test('sidebar: one layout for everyone, related pages as tabs, the Lab group onl
   // ShopLab is a lab: the Lab group shows.
   await expect(side.getByRole('link', { name: 'Missions', exact: true })).toBeVisible();
   // Twelve jobs, plus the two lab pages; no entry repeats its group's name.
-  await expect(side.getByRole('link')).toHaveText(['Overview', 'Capture', 'Attack surface', /^Test queue\d*$/, 'Access & roles', 'Results', 'Rules & tools', 'Findings', 'Test cases', 'Report', 'Missions', 'Scorecard', 'Settings', 'Help']);
+  await expect(side.getByRole('link')).toHaveText(['Overview', 'Capture', 'Attack surface', 'Access & roles', 'Test cards', 'Workflows', 'Results', /^Test queue\d*$/, 'Findings', 'Report', 'Missions', 'Scorecard', /^Rules & tools\d*$/, 'Settings', 'Help']);
   await page.screenshot({ path: join(shots, '39-sidebar.png'), fullPage: false });
   // Pages folded into an entry are its tabs; the entry stays lit.
   await expect(side.getByRole('link', { name: 'Endpoints', exact: true })).toHaveCount(0);
@@ -825,12 +833,18 @@ test('sidebar: one layout for everyone, related pages as tabs, the Lab group onl
   await page.getByRole('navigation', { name: 'Traffic views' }).getByRole('link', { name: 'Endpoints' }).click();
   await expect(page).toHaveURL(/\/endpoints$/);
   await expect(side.getByRole('link', { name: 'Capture', exact: true })).toHaveClass(/bg-accent/);
+  // Inside a stage the other stages are folded until asked for.
+  await expect(side.getByRole('link', { name: 'Report', exact: true })).toHaveCount(0);
+  await openStages(page);
   await side.getByRole('link', { name: /^Test queue( \d+ new)?$/ }).click();
   await expect(page.getByRole('navigation', { name: 'Next to test views' }).getByRole('link')).toHaveText(['Next to test', 'Endpoint queue', 'Checks']);
+  await openStages(page);
   await side.getByRole('link', { name: 'Access & roles', exact: true }).click();
   await expect(page.getByRole('navigation', { name: 'Access Matrix views' }).getByRole('link')).toHaveText(['Access Matrix', 'Roles side by side', 'Coverage by role', 'Compare Requests']);
+  await openStages(page);
   await side.getByRole('link', { name: 'Results', exact: true }).click();
   await expect(page.getByRole('navigation', { name: 'Back from Proxy views' }).getByRole('link')).toHaveText(['Back from Proxy', 'Run results']);
+  await openStages(page);
   await side.getByRole('link', { name: 'Rules & tools', exact: true }).click();
   await expect(page.getByRole('navigation', { name: 'Watch rules views' }).getByRole('link')).toHaveText(['Watch rules', 'Operations', 'AI models', 'Decoder', 'Callbacks (OAST)']);
   // The breadcrumb names the job, then the page.
@@ -845,6 +859,7 @@ test('sidebar: one layout for everyone, related pages as tabs, the Lab group onl
 
 test('traffic query: a query finds matching requests, a mistake is pointed at, queries can be saved', async ({ page }) => {
   await page.goto('/p/shoplab-local/traffic');
+  await page.getByRole('button', { name: 'More filters' }).click();
   const box = page.getByRole('textbox', { name: 'Query' });
   await box.fill('status:2xx and method=GET');
   await box.press('Enter');
@@ -998,6 +1013,7 @@ test('overview for a lead: vitals, where the work stands, team activity', async 
   await vitals.getByRole('radio', { name: '30 days' }).click();
   await expect(vitals).toContainText('previous 30 days');
   await vitals.getByRole('radio', { name: /Requests stored/ }).click();
+  await page.getByText(/More about this program/).click();
   await expect(page.getByRole('heading', { name: 'Investigation flow' })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Findings pipeline' })).toContainText('Confirmed');
   await expect(page.getByRole('list', { name: 'Team activity' })).toBeVisible();

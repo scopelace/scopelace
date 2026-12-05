@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { arch, cpus, homedir, platform, release, totalmem, version as osVersion } from 'node:os';
 import { join, resolve, sep } from 'node:path';
-import { Controller, Get, Inject } from '@nestjs/common';
+import { Controller, Get, Inject, Post, ServiceUnavailableException } from '@nestjs/common';
 import { AiService } from '../ai/ai.service';
 import { CaidoService } from '../caido/caido.service';
 import { CloudModelsService } from '../ai/cloud/cloud.service';
@@ -11,6 +11,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { VERSION } from '../version';
 import { recentErrors, scrub } from './recent-errors';
+import { latestRelease } from './update-check';
 
 /**
  * One view of everything running in the background and every place the app
@@ -26,6 +27,20 @@ export class SystemController {
     private readonly prisma: PrismaService,
     private readonly cloud: CloudModelsService,
   ) {}
+
+  /**
+   * Asks GitHub for the newest published release. Only when someone presses
+   * the button: ScopeLace never checks by itself, and sends nothing about this
+   * install.
+   */
+  @Post('check-update')
+  async checkUpdate() {
+    try {
+      return await latestRelease(VERSION);
+    } catch (e) {
+      throw new ServiceUnavailableException(`Could not ask GitHub: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
 
   /**
    * How an AI client starts ScopeLace's read-only MCP server on this

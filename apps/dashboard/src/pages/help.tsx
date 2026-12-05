@@ -30,18 +30,22 @@ const TOPICS: Topic[] = [
     text: 'workflow session order steps phases start',
     body: (
       <Steps items={[
-        <>Create a <b>program</b> with the scope and an end date (Scope & Targets).</>,
-        <>Start the VM and Caido; turn on the <b>drop folder</b> for the program (Import).</>,
-        <>Walk the app through Caido as each test user. Traffic arrives by Caido sync or file import.</>,
-        <>Run tools in the VM and save their results into the drop folder; they are imported automatically.</>,
-        <>Read the <b>API Map</b>, <b>Map → Tree</b> and <b>Relationships</b> to see what exists and how it connects.</>,
-        <>Name your test users on <b>Access Matrix</b> so every request is known as User A, User B or Admin.</>,
-        <>Work down <b>Endpoint queue</b>; use the graphs' link panel and <b>Compare Requests</b> to test access control by hand.</>,
-        <>Run the passive modules in <b>Operations</b> and the local AI in <b>AI models</b>.</>,
-        <>Work through <b>Leads</b> and <b>Findings</b>: confirm or refute each one by hand.</>,
-        <>Follow <b>Coverage</b> phase by phase until every item is done or marked not applicable.</>,
-        <>Score confirmed findings (CVSS, CWE, screenshots), check <b>where else</b>, print the <b>Report</b>, then back up and archive the program.</>,
+        <><b>1 Capture.</b> Create a program with its scope (Scope & Targets). Keep your proxy: sync from Caido, ZAP or Burp, use the browser extension, or drop files.</>,
+        <><b>2 Understand.</b> Read the Attack surface and Tokens & IDs, and name your test users on Access Matrix. <b>Send to Analysis</b> puts everything stored about one operation on one screen.</>,
+        <><b>3 Test.</b> Open a <b>test card</b>: write the question and the status you expect, take a recorded request to your proxy, send it there, bring it back, compare and decide. Test queue says what to look at next.</>,
+        <><b>4 Report.</b> Confirmed findings carry their requests. Check Coverage, export the report, then back up the program.</>,
       ]} />
+    ),
+  },
+  {
+    id: 'cards', group: 'Start here', title: 'Test cards and Send to Analysis', page: 'cards',
+    text: 'test card flow question expected status proxy came back verdict analysis send operation not covered gaps',
+    body: (
+      <>
+        <P>A <b>test card</b> is one question about one operation: write it with the status you expect, take a recorded request to your proxy, change and send it there, then sync or import. The card lists what came in on that operation since, compares it with your expectation and shows both answers. You decide: <b>Confirm finding</b>, <b>As expected</b> or <b>Need more evidence</b>. Nothing is sent from ScopeLace, and it does not propose what to change.</P>
+        <P><b>Workflows</b> are three ready jobs over what is stored: an access check across roles, what answers differently since you tested, and fixes waiting for a retest. A card whose operation answered in a new way after your verdict says <b>Changed since you tested it</b>. With more than one host in a program, each operation names its app, and Test cards can show one app at a time.</P>
+        <P><b>Send to Analysis</b> (on a request, the evidence panel or an endpoint page) shows the stored requests, who reached the operation, what the records do not cover yet, and its cards.</P>
+      </>
     ),
   },
   {
@@ -49,16 +53,16 @@ const TOPICS: Topic[] = [
     text: 'sidebar navigation where find page tabs capture understand attack surface app map relationships contract changes test rules tools findings report settings moved renamed',
     body: (
       <>
-        <P>The sidebar groups are the phases (Explore, Test, Deliver, System) and each entry names a job, in the order you do them. Each opens its main page; the other pages are tabs along its top. Cmd-K finds any page by name.</P>
+        <P>The bar at the top is the order of the work: <b>Capture</b>, <b>Understand</b>, <b>Test</b>, <b>Report</b>, each with where it stands. The sidebar is grouped the same way; inside one stage the others are folded, and a click opens them. Cmd-K finds any page by name.</P>
         <ul className="ml-5 list-disc space-y-1 text-sm text-dim">
           <li><b>Capture</b>: Traffic, Endpoints, Import, Scope & Targets, Discovery.</li>
           <li><b>Attack surface</b> (<b>App map</b> for QA): Endpoints by resource (cards with Start here, or a folder list), Tokens & IDs (Data flow), Hosts & subdomains (Environments & hosts), Routes in JavaScript, Spec vs traffic, New since last import (Changed since last build). Older names: Understand, Map, Relationships, Hosts & Domains, JavaScript Files, Contract, Changes.</li>
           <li><b>Test queue</b>: Next to test (one list of endpoints, checks, watch matches, leads and AI ideas), Endpoint queue, Checks.</li>
           <li><b>Access & roles</b>: Access Matrix, Roles side by side, Coverage by role, Compare Requests.</li>
-          <li><b>Results</b>: Back from Proxy, Run results. Older names: the Test entry held all of these, and the Explore group was Workspace.</li>
+          <li><b>Test cards</b> with Test cases and Test runs; <b>Results</b>: Back from Proxy, Run results.</li>
           <li><b>Rules & tools</b>: Watch rules, Operations, AI models, Decoder, Callbacks (OAST).</li>
           <li><b>Findings</b>: each finding from lead to verified fix, with Leads, the Retest queue and the Goal map as tabs.</li>
-          <li><b>Test cases</b> and Test runs; <b>Report</b> with Coverage, Notes and Tracking; <b>Settings</b> with Notifications and the Audit Log. <b>Tool readers</b> is a tab of Capture, next to Import.</li>
+          <li><b>Report</b> with Coverage, Notes and Tracking; <b>Settings</b> (This program, Connections, Appearance, Account and about) with Notifications and the Audit Log. <b>Tool readers</b> is a tab of Capture, next to Import.</li>
         </ul>
         <P>A program set up for QA keeps a shorter sidebar that follows a QA day, with the rest under More tools. Missions and the Scorecard appear only in a demo lab.</P>
       </>
@@ -554,8 +558,8 @@ const TOPICS: Topic[] = [
   },
   {
     id: 'appearance', group: 'System', title: 'Appearance', page: 'settings',
-    text: 'appearance theme dark light accent colour color text size large colour blind cvd density motion',
-    body: <P>Light or dark theme, an accent colour, the dark background tone, density, motion, <b>text size</b> (everything grows, for big screens) and <b>colour-blind safe status colours</b> (blue, orange and purple instead of green, amber and red). Kept in this browser only.</P>,
+    text: 'appearance theme dark light text size large colour color blind cvd density motion update version',
+    body: <P>Settings → Appearance: light or dark theme, density, motion, <b>text size</b> (everything grows, for big screens) and <b>colour-blind safe status colours</b> (blue, orange and purple instead of green, amber and red). Kept in this browser only. Settings → Account and about has <b>Check for updates</b>, which asks GitHub only when you press it.</P>,
   },
   {
     id: 'notifications', group: 'System', title: 'Notifications', page: 'notifications',

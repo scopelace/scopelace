@@ -5,6 +5,7 @@ import type { EdgeKind, Endpoint, RelationEdge } from '../../lib/api';
 import { FocusPanel } from '../map-header';
 import { cn, Method, Segmented } from '../ui';
 import { EndpointEvidence } from './endpoint-evidence';
+import { AccessDiagram } from './access-diagram';
 import { LinkPanel } from './insight';
 import { ConnectionBoard, type Related } from './connection-board';
 
@@ -100,6 +101,7 @@ export function FocusView({ programId, edges, byId, style, focus, setFocus }: {
               <h2 className="flex items-center gap-2 text-base font-semibold text-ink"><Method m={ep.method} /><span className="font-mono text-sm">{ep.pathTemplate}</span></h2>
               <span className="text-xs text-faint">{hood.pairs.size} linked · grouped by how they are linked</span>
             </div>
+            <AccessDiagram programId={programId} endpointId={ep.id} />
             {hood.related.length ? (
               <ConnectionBoard key={ep.id} label="Focused links" center={ep} related={hood.related} selected={sel} onSelect={(id) => { setSel(sel === id ? null : id); setEdgeIdx(0); }} />
             ) : (

@@ -4,7 +4,7 @@
 // checksums so the two stay interchangeable. Release bundles use this so
 // they do not need to ship the Prisma CLI (about 200 MB).
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
@@ -35,6 +35,16 @@ db.exec(`CREATE TABLE IF NOT EXISTS "_prisma_migrations" (
 const done = new Map(db.prepare('SELECT migration_name, checksum FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL').all().map((r) => [r.migration_name, r.checksum]));
 const names = existsSync(migrations) ? readdirSync(migrations, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort() : [];
 let applied = 0;
+// An existing database gets a copy beside it before anything changes it; the three newest are kept.
+if (done.size && names.some((n) => !done.has(n)) && existsSync(file) && statSync(file).size > 0) {
+  const folder = join(dirname(file), 'backups');
+  mkdirSync(folder, { recursive: true, mode: 0o700 });
+  const copy = join(folder, `before-update-${new Date().toISOString().replace(/[:.]/g, '-')}.db`);
+  db.prepare('VACUUM INTO ?').run(copy);
+  chmodSync(copy, 0o600);
+  for (const old of readdirSync(folder).filter((f) => f.startsWith('before-update-')).sort().slice(0, -3)) rmSync(join(folder, old));
+  console.log(`Saved a copy of the database first: ${copy}`);
+}
 for (const name of names) {
   const sql = readFileSync(join(migrations, name, 'migration.sql'), 'utf8');
   const checksum = createHash('sha256').update(sql).digest('hex');

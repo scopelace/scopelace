@@ -26,7 +26,11 @@ The installer downloads the bundle for your computer and its `.sha256`,
 (`~/.local/bin`, or your user PATH on Windows). No sudo, no admin rights, no
 services. Then run `scopelace` and open http://127.0.0.1:8765.
 
-- **Update:** run the same line again. Your data in `~/.scopelace/data` stays.
+- **Update:** stop ScopeLace, then run the same line again. Your data in
+  `~/.scopelace/data` stays. Settings has **Check for updates** (from 1.1.0).
+- **Updating a bundle you unpacked by hand:** your data is in the `data` folder
+  beside the old launcher. Stop ScopeLace, copy that folder into the new bundle,
+  then start the new one. Keep the old folder until you have checked it.
 - **A specific version:** `… | sh -s -- --version 1.0.0` (Windows: download
   `install.ps1` and run it with `-Version 1.0.0`).
 - **A file you already downloaded:** `sh install.sh --from scopelace-<version>-linux-x64.tar.gz`

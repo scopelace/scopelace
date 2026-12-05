@@ -1,6 +1,6 @@
 {
   "name": "@scopelace/browser-extension",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
   "description": "ScopeLace Recorder: a DevTools panel that sends in-scope traffic you browse to ScopeLace on this computer.",
   "author": "dionissh and MalisaSadiku",

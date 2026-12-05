@@ -166,7 +166,7 @@ export function ReviewPage() {
   }, [cursor, shown, navigate, programId]);
 
   // The row you are on (j / k or a click) shows its endpoint and context beside the list.
-  const current = shown.find((i) => i.key === cursor) ?? shown[0] ?? null;
+  const current = shown.find((i) => i.key === cursor) ?? null;
   const list = (
     <ul className="divide-y divide-line rounded-xl border border-line bg-panel" aria-label="Waiting for review">
       {shown.map((i) => {

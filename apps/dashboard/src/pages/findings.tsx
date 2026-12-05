@@ -108,7 +108,7 @@ export function Findings() {
 
   return (
     // The board uses the full width; the list keeps a reading width.
-    <div className={view === 'board' ? undefined : 'max-w-6xl'}>
+    <div>
       <PageHeader
         title={qa ? 'Defects' : 'Findings'}
         subtitle={qa ? 'Failed test cases and problems you found. Model ideas stay unverified until you reproduce them; only confirmed defects go into the report.' : 'AI suggestions stay unverified until you reproduce them by hand. Only confirmed findings go into the report draft.'}

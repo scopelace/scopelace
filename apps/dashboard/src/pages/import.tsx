@@ -93,7 +93,7 @@ export function ImportPage() {
   };
 
   return (
-    <div className="max-w-4xl">
+    <div>
       <PageHeader title="Import" subtitle="Captured traffic, tool results or API documentation. You see a preview first; nothing is stored until you confirm." />
       <ol className="mb-4 grid gap-2 text-xs text-dim sm:grid-cols-3" aria-label="How testing works here">
         <li className="rounded-lg border border-line bg-panel p-3"><span className="font-medium text-ink">1. Capture.</span> The browser extension, your proxy or a file brings traffic in. Nothing is sent from here.</li>

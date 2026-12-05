@@ -1,4 +1,5 @@
 import { ReportProblem } from '../components/report-problem';
+import { UpdatePanel } from '../components/update-panel';
 import { AppearancePanel } from '../components/appearance-panel';
 import { BackupPanel } from '../components/backup-panel';
 import { CliPanel } from '../components/cli-panel';
@@ -10,20 +11,27 @@ import { TeamPanel } from '../components/team-panel';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, CircleDashed, Globe, HardDrive, XCircle } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
-import { useParams } from 'react-router';
-import { Button, cn, ErrorNote, PageHeader, Panel } from '../components/ui';
+import { useParams, useSearchParams } from 'react-router';
+import { Button, cn, ErrorNote, PageHeader, Panel, Segmented } from '../components/ui';
 import { api, authApi, type NotificationLevel, notificationsApi, systemApi } from '../lib/api';
 import { desktopEnabled, desktopSupported, setDesktopEnabled, showTestNotification } from '../lib/desktop';
 import { fmtBytes, fmtTime } from '../lib/format';
 
 const input = 'w-full rounded-md border border-line bg-raised px-3 py-1.5 font-mono text-sm text-ink';
 
+type Tab = 'program' | 'connections' | 'appearance' | 'account';
+const TABS: { value: Tab; label: string }[] = [
+  { value: 'program', label: 'This program' },
+  { value: 'connections', label: 'Connections' },
+  { value: 'appearance', label: 'Appearance' },
+  { value: 'account', label: 'Account and about' },
+];
+
 export function SettingsPage() {
   const { programId = '' } = useParams();
   const sys = useQuery({ queryKey: ['system'], queryFn: systemApi.status, refetchInterval: 15_000 });
   const s = sys.data;
   const programs = useQuery({ queryKey: ['programs'], queryFn: api.programs });
-  // QA mode: what a tester changes stays in view; workers, connections, the CLI and install details fold away.
   const qa = programs.data?.find((p) => p.id === programId)?.scope.focus === 'qa';
 
   const technical = (
@@ -83,38 +91,39 @@ export function SettingsPage() {
 
     </>
   );
-  const technicalEnd = (
-    <>
-      {qa && programId && <CliPanel programId={programId} />}
-      <AboutPanel s={s} />
-    </>
-  );
+  const technicalEnd = <AboutPanel s={s} />;
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('tab') as Tab | null;
+  const tab: Tab = asked && TABS.some((t) => t.value === asked) ? asked : 'program';
+  const setTab = (v: Tab) => setParams((p) => { const n = new URLSearchParams(p); n.set('tab', v); return n; }, { replace: true });
 
   return (
     <div>
       <PageHeader
         eyebrow="System"
         title="Settings & Logs"
-        subtitle={qa ? 'Who is testing, sharing with your team, backups and how you are told about events. Technical details are at the bottom.' : 'What runs in the background, everything the app connects to, and how you are told about events.'}
+        subtitle={qa ? 'This program, your account and how you are told about events.' : 'This program, what ScopeLace connects to, how it looks and your account.'}
       />
-      <div className="grid gap-4 xl:grid-cols-2">
-        {programId && <FocusPanel programId={programId} />}
-        {programId && <AnalysisPanel programId={programId} />}
-        {programId && <ProgramCloudPanel programId={programId} />}
-        {!qa && technical}
-        <AppearancePanel />
-        {programId ? <TeamFolderPanel programId={programId} /> : <TeamPanel />}
-        {!qa && programId && <CliPanel programId={programId} />}
-        <BackupPanel />
-        <NotificationSettings />
-        <AccountPanel />
-        {!qa && technicalEnd}
-        {qa && (
-          <details className="group xl:col-span-2" aria-label="Technical details">
-            <summary className="cursor-pointer select-none rounded-lg border border-line bg-panel px-4 py-3 text-sm text-dim hover:text-ink">Technical details: background workers, connections, command line and this install</summary>
-            <div className="mt-4 grid gap-4 xl:grid-cols-2">{technical}{technicalEnd}</div>
-          </details>
-        )}
+      <Segmented className="mb-4" label="Settings section" hideLabel value={tab} onChange={setTab} options={TABS} />
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+        {tab === 'program' && (<>
+          {programId && <FocusPanel programId={programId} />}
+          {programId && <AnalysisPanel programId={programId} />}
+          {programId && <ProgramCloudPanel programId={programId} />}
+          {programId ? <TeamFolderPanel programId={programId} /> : <TeamPanel />}
+          <BackupPanel />
+        </>)}
+        {tab === 'connections' && (<>
+          {technical}
+          {programId && <CliPanel programId={programId} />}
+          <NotificationSettings />
+        </>)}
+        {tab === 'appearance' && <AppearancePanel />}
+        {tab === 'account' && (<>
+          <AccountPanel />
+          <UpdatePanel />
+          {technicalEnd}
+        </>)}
       </div>
     </div>
   );

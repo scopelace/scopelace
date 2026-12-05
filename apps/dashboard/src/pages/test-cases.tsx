@@ -102,6 +102,7 @@ function CaseRow({ c, programId, names, me }: { c: TestCase; programId: string; 
     <li className="py-2.5" aria-label={`${c.ref} ${c.title}`}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="font-mono text-xs text-faint">{c.ref}</span>
+        {c.endpoint && <Link to={`/p/${programId}/card/${c.id}`} className="rounded border border-line px-1.5 text-[11px] text-accent hover:border-accent" aria-label={`Open the test card of ${c.ref}`}>card</Link>}
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="min-w-0 text-left font-medium text-ink hover:text-accent">{c.title}</button>
         {c.tags.map((t) => <span key={t} className="rounded bg-raised px-1.5 py-0.5 text-[10px] text-dim">{t}</span>)}
         {c.assignee && <span className={cn('inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px]', c.assignee === me ? 'border-accent/50 text-accent' : 'border-line text-dim')} title={`Assigned to ${c.assignee}${c.assignedAt ? ` on ${fmtTime(c.assignedAt)}` : ''}`}><UserRound className="h-3 w-3" aria-hidden />{c.assignee === me ? `${c.assignee} (you)` : c.assignee}</span>}

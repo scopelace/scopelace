@@ -6,7 +6,7 @@ const all = NAV.flatMap((g) => g.items);
 describe('sidebar', () => {
   it('names a handful of jobs; every other page is a tab of one of them', () => {
     const entries = sidebarFor('security', false).flatMap((g) => g.items).filter((i) => !i.tabOf);
-    expect(entries.map((i) => i.job ?? i.label)).toEqual(['Overview', 'Capture', 'Attack surface', 'Test queue', 'Access & roles', 'Results', 'Rules & tools', 'Findings', 'Test cases', 'Report', 'Settings', 'Help']);
+    expect(entries.map((i) => i.job ?? i.label)).toEqual(['Overview', 'Capture', 'Attack surface', 'Access & roles', 'Test cards', 'Workflows', 'Results', 'Test queue', 'Findings', 'Report', 'Rules & tools', 'Settings', 'Help']);
     for (const i of all.filter((x) => x.tabOf)) expect(navItem(i.tabOf!)?.tabOf, `${i.to} is a tab of a top entry`).toBeUndefined();
   });
 

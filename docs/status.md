@@ -1,12 +1,21 @@
 # Status and roadmap
 
-**Version 1.0.0.** Tested on macOS, Linux and Windows; the CI workflow runs
-every check on all three (lint, types, about 900 unit and API tests, the secrets scan, a dependency
+**Version 1.1.0.** The CI workflow runs
+every check on all three (lint, types, about 920 unit and API tests, the secrets scan, a dependency
 audit, and the release bundle started and installed on each platform),
-plus about 60 browser tests on Linux. Manual scenarios per platform and per
+plus about 75 browser tests on Linux. Manual scenarios per platform and per
 part are in [test-plan.md](maintainers/test-plan.md).
 
-## What is in 1.0
+## New in 1.1
+
+- Four stages (Capture, Understand, Test, Report) with where each stands.
+- Test cards and Send to Analysis; who reached an operation, and a finding's
+  request sequence in the report.
+- Capture time, import time and source on every request, with filters.
+- Check for updates (only when pressed); a database copy before any database
+  change. The database itself is not encrypted: use full-disk encryption.
+
+## What is in ScopeLace
 
 - **Capture and import:** live sync from Caido, Burp and ZAP; HAR, Burp XML,
   OpenAPI, Postman and curl; result files of more than 40 security, cloud and QA

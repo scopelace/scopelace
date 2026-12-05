@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, Cloud, LogOut, Menu, Monitor, Moon, Search, Sun, X } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { NavLink, Outlet, useLocation, useParams } from 'react-router';
-import { aiApi, api, authApi, caidoApi, cloudApi, inboxApi, leadsApi, notificationsApi, rulesApi, zapApi } from '../lib/api';
+import { aiApi, api, authApi, caidoApi, cloudApi, inboxApi, leadsApi, notificationsApi, rulesApi, testCasesApi, zapApi } from '../lib/api';
 import { rememberPage, rememberProgram } from '../lib/last-program';
 import { useLiveEvents } from '../lib/live';
 import { useTheme } from '../lib/theme';
@@ -11,11 +11,10 @@ import { CommandPalette } from './command-palette';
 import { NotificationBell } from './notification-bell';
 import { Shortcuts } from './shortcuts';
 import { ProgramSwitcher } from './program-switcher';
-import { MORE_GROUP, NAV, type NavItem, navItem, QA_JOB, QA_LABEL, sidebarFor } from './nav';
+import { MORE_GROUP, NAV, type NavItem, navItem, QA_JOB, QA_LABEL, sidebarFor, stageOf, STAGES } from './nav';
 import { MARK } from './mark-geometry';
 import { cn } from './ui';
 import { Tour } from './tour';
-import { ProcessStrip } from './process-strip';
 import { PageErrorBoundary } from './page-error';
 import { CAPTURE_LABEL, CAPTURE_TONE, useCapture } from '../lib/capture';
 
@@ -95,10 +94,13 @@ export function Layout() {
     }
   });
   // "More tools" starts folded; opening it is remembered like any group.
-  const isClosed = (g: string) => (g === MORE_GROUP ? !collapsed.has(`${g}:open`) : collapsed.has(g));
+  // Inside a stage, the other stages fold away; opening one is remembered like any group.
+  const stage = stageOf(section);
+  const foldsHere = (g: string) => g === MORE_GROUP || Boolean(stage && g !== stage && STAGES.some((s) => s.group === g));
+  const isClosed = (g: string) => (foldsHere(g) ? !collapsed.has(`${g}:open`) : collapsed.has(g));
   const toggleGroup = (g: string) => {
     const next = new Set(collapsed);
-    const k = g === MORE_GROUP ? `${g}:open` : g;
+    const k = foldsHere(g) ? `${g}:open` : g;
     if (next.has(k)) next.delete(k);
     else next.add(k);
     setCollapsed(next);
@@ -273,9 +275,8 @@ export function Layout() {
           </div>
         ) : (
           <>
+            {programId && <StageBar programId={programId} section={section} />}
             {programId && <TopBar programId={programId} section={section} programName={current?.name} qa={current?.scope.focus === 'qa'} live={live} />}
-            {/* The stages with live counts, on Overview only: on other pages the sidebar's jobs say where you are. */}
-            {programId && section === 'overview' && <ProcessStrip programId={programId} section={section} />}
             <PageErrorBoundary resetKey={location.pathname}>
               <Outlet context={live} />
             </PageErrorBoundary>
@@ -286,6 +287,47 @@ export function Layout() {
       <Shortcuts programId={programId} />
       <Tour programId={programId} />
     </div>
+  );
+}
+
+/** "1 request", "3 requests"; nothing while still loading. */
+const counted = (n: number | undefined, one: string, many = `${one}s`) => (n === undefined ? '\u00a0' : `${n} ${n === 1 ? one : many}`);
+
+/** Where the work is: capture, understand, test, report, each with where it stands. */
+function StageBar({ programId, section }: { programId: string; section: string }) {
+  const here = stageOf(section);
+  const stats = useQuery({ queryKey: ['program', programId, 'stats'], queryFn: () => api.stats(programId) });
+  const cases = useQuery({ queryKey: ['program', programId, 'test-cases'], queryFn: () => testCasesApi.list(programId) });
+  const hyps = useQuery({ queryKey: ['program', programId, 'hypotheses'], queryFn: () => aiApi.hypotheses(programId) });
+  const counts: Record<(typeof STAGES)[number]['to'], string> = {
+    traffic: counted(stats.data?.exchanges, 'request'),
+    map: counted(stats.data?.endpoints, 'operation'),
+    cards: counted(cases.data?.filter((c) => c.endpoint && c.result === 'not-run').length, 'open card'),
+    report: counted(hyps.data?.filter((h) => h.status === 'confirmed').length, 'finding'),
+  };
+  return (
+    <nav aria-label="Stages" className="mb-3 grid grid-cols-4 gap-1.5 print:hidden sm:gap-3">
+      {STAGES.map((s, i) => {
+        const on = here === s.group;
+        return (
+          <NavLink
+            key={s.to}
+            to={`/p/${programId}/${s.to}`}
+            aria-current={on ? 'step' : undefined}
+            className={cn(
+              'flex min-w-0 items-center justify-center gap-3 rounded-xl border px-1 py-2 transition sm:justify-start sm:px-4 sm:py-3',
+              on ? 'border-accent/70 bg-accent/10 shadow-[inset_0_-3px_0_var(--color-accent)]' : 'border-line bg-panel hover:border-line-hot hover:bg-raised',
+            )}
+          >
+            <span aria-hidden className={cn('hidden h-9 w-9 shrink-0 place-items-center rounded-full font-mono text-sm font-semibold sm:grid', on ? 'bg-accent text-on-accent' : 'border border-line-hot text-dim')}>{i + 1}</span>
+            <span className="min-w-0 text-center leading-tight sm:text-left">
+              <span className={cn('block truncate text-xs font-semibold sm:text-[15px]', on ? 'text-ink' : 'text-dim')}>{s.label}</span>
+              <span className="hidden truncate text-xs text-faint sm:block">{counts[s.to]}</span>
+            </span>
+          </NavLink>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -342,8 +384,6 @@ function TopBar({ programId, section, programName, qa, live }: { programId: stri
   return (
     <div className="mb-5 flex items-center justify-between gap-3 border-b border-line pb-3 text-xs print:hidden">
       <div className="flex min-w-0 items-center gap-2 text-faint">
-        <span className="uppercase tracking-[0.16em]">Workspace</span>
-        <span aria-hidden>/</span>
         <NavLink to={`/p/${programId}/overview`} className="truncate text-dim hover:text-ink">{programName ?? '…'}</NavLink>
         {job && <><span aria-hidden>/</span><span className="truncate text-dim">{job}</span></>}
         {item && item.to !== 'overview' && <><span aria-hidden>/</span><span className="truncate text-ink">{name(item)}</span></>}

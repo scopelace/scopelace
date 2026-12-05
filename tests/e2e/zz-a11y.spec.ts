@@ -6,7 +6,7 @@ import { signIn } from './auth';
  * links, inputs, selects and text areas. Icons alone are not names.
  */
 
-const PAGES = ['overview', 'scope', 'discovery', 'import', 'traffic', 'endpoints', 'contract', 'js', 'hosts', 'treemap', 'map', 'relations', 'flow', 'surface', 'review', 'checks', 'checks?role=qa', 'test-next', 'changes', 'access', 'roles', 'role-coverage', 'timeline', 'returned', 'runs', 'compare', 'decoder', 'callbacks', 'rules', 'operations', 'ai', 'findings', 'leads', 'goals', 'tracking', 'retest', 'test-cases', 'report', 'test-runs', 'journal', 'coverage', 'missions', 'scorecard', 'notifications', 'settings', 'readers', 'audit', 'help'];
+const PAGES = ['overview', 'scope', 'discovery', 'import', 'traffic', 'endpoints', 'contract', 'js', 'hosts', 'treemap', 'map', 'relations', 'flow', 'surface', 'review', 'checks', 'checks?role=qa', 'test-next', 'changes', 'access', 'roles', 'role-coverage', 'timeline', 'returned', 'runs', 'compare', 'decoder', 'callbacks', 'rules', 'operations', 'ai', 'findings', 'leads', 'goals', 'tracking', 'retest', 'cards', 'workflows', 'test-cases', 'report', 'test-runs', 'journal', 'coverage', 'missions', 'scorecard', 'notifications', 'settings', 'readers', 'audit', 'help'];
 
 test.beforeEach(async ({ page }) => signIn(page));
 

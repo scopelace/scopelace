@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { signIn } from './auth';
+import { openStages, signIn } from './auth';
 
 /* Sample to evidence: GET and POST on one path stay two operations, and the selection survives moving between views. */
 
@@ -29,6 +29,7 @@ test('the selected POST, its dates and its evidence follow from Traffic to the M
   }
 
   await page.goto(`/p/${ID}/traffic`);
+  await page.getByRole('button', { name: 'More filters' }).click();
   await page.getByLabel('Captured from').fill('2026-11-15');
   await expect(page.locator('tbody tr')).toHaveCount(2);
   await expect(page.getByRole('note').filter({ hasText: 'verified capture time' })).toBeVisible();
@@ -59,13 +60,27 @@ test('the selected POST, its dates and its evidence follow from Traffic to the M
 
   // Tree and back: the operation stays. Then Traffic from the sidebar: dates and request stay.
   const side = page.getByRole('navigation', { name: 'Workspaces' });
+  await openStages(page);
   await side.getByRole('link', { name: 'Attack surface', exact: true }).click();
   await page.getByRole('navigation', { name: /views$|^Map layout$/ }).getByRole('link', { name: 'Folder list', exact: true }).click();
   await page.getByRole('navigation', { name: /views$/ }).getByRole('link', { name: 'Tokens & IDs', exact: true }).click();
   await expect(operations.locator('button[aria-pressed="true"][title^="POST "]')).toHaveCount(1);
+  await openStages(page);
   await side.getByRole('link', { name: 'Capture', exact: true }).click();
   await expect(page.getByLabel('Captured from')).toHaveValue('2026-11-15');
   await expect(page.getByRole('complementary', { name: 'Request detail' })).toContainText('cart-checkout-b.har');
+
+  // The stage names are readable: never painted in the page's own background colour.
+  const names = await page.getByRole('navigation', { name: 'Stages' }).locator('a span.block').evaluateAll((els) => els.map((e) => [getComputedStyle(e).color, getComputedStyle(document.body).backgroundColor]));
+  expect(names).toHaveLength(4);
+  for (const [text, ground] of names) expect(text).not.toBe(ground);
+
+  // Send to Analysis: the same request, who reached it and what is not covered.
+  await page.getByRole('complementary', { name: 'Request detail' }).getByRole('link', { name: /Send to Analysis/ }).click();
+  await expect(page.getByRole('list', { name: 'Stored requests' }).locator('button[aria-pressed="true"]')).toContainText('503');
+  await expect(page.getByRole('list', { name: 'Not covered yet' })).toContainText('No test card');
+  if (shots) await page.screenshot({ path: join(shots, 'analyze.png') });
+  await page.goBack();
 
   // A window with nothing in it says so, without claiming anything was removed.
   await page.getByLabel('Captured from').fill('2026-12-01');

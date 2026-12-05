@@ -94,6 +94,8 @@ export function EndpointEvidence({ programId, endpoint }: { programId: string; e
       )}
       <div className="mt-3 flex flex-wrap gap-2">
         <Link to={trafficLink()} className="inline-flex items-center gap-1.5 rounded-md border border-line px-2 py-1 text-xs text-dim hover:text-ink"><Rows3 className="h-3.5 w-3.5" aria-hidden /> All in Traffic</Link>
+        <Link to={`/p/${programId}/analyze/${endpoint.id}${row ? `?request=${row.id}` : ''}`} className="rounded-md border border-line px-2 py-1 text-xs text-dim hover:text-ink">Send to Analysis</Link>
+        <Link to={`/p/${programId}/card/new?endpoint=${endpoint.id}`} className="rounded-md border border-accent/60 bg-accent/10 px-2 py-1 text-xs text-ink hover:bg-accent/20">New test card</Link>
         <Link to={`/p/${programId}/report`} className="rounded-md border border-line px-2 py-1 text-xs text-dim hover:text-ink">Report</Link>
       </div>
     </section>

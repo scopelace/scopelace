@@ -63,12 +63,9 @@ test('watch rules: the local model drafts a rule, it is tested, saved and runs',
 test('interface: appearance, cockpit, collapsible sidebar, docked graph details', async ({ page }) => {
   const r = await page.request.post('/api/labs/teamboard/load', { headers: { 'X-ScopeLace-Client': '1' } });
   expect([201, 409]).toContain(r.status());
-  await page.goto('/p/teamboard-demo/settings');
-  await page.getByRole('radio', { name: 'Violet' }).click();
-  const accent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim());
-  expect(accent).toBe('#a78bfa');
-  await page.getByRole('radio', { name: 'Midnight' }).click();
-  await page.screenshot({ path: join(shots, '30-appearance.png'), fullPage: true });
+  await page.goto('/p/teamboard-demo/settings?tab=appearance');
+  // One theme since 1.1: no accent or background pickers.
+  await expect(page.getByRole('radiogroup', { name: 'Accent colour' })).toHaveCount(0);
   await page.getByRole('radio', { name: 'Compact' }).click();
   expect(await page.evaluate(() => document.documentElement.dataset.density)).toBe('compact');
   await page.getByRole('button', { name: 'Default' }).click();
@@ -80,9 +77,9 @@ test('interface: appearance, cockpit, collapsible sidebar, docked graph details'
   await page.screenshot({ path: join(shots, '31-overview-cockpit.png'), fullPage: true });
 
   const nav = page.getByRole('navigation', { name: 'Workspaces' });
-  await nav.getByRole('button', { name: 'Deliver' }).click();
+  await nav.getByRole('button', { name: '4 Report' }).click();
   await expect(nav.getByRole('link', { name: 'Findings', exact: true })).toHaveCount(0);
-  await nav.getByRole('button', { name: 'Deliver' }).click();
+  await nav.getByRole('button', { name: '4 Report' }).click();
   await expect(page.getByLabel('Background work')).toContainText('inbox');
 
   await page.goto('/p/teamboard-demo/map');

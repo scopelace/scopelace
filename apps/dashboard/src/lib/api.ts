@@ -619,7 +619,10 @@ export interface SystemStatus {
   connections: { name: string; target: string | null; scope: 'loopback' | 'internet'; enabled: boolean; reachable?: boolean; onApproval?: boolean; warning?: string }[];
   offline: boolean;
 }
-export const systemApi = { status: () => call<SystemStatus>('/system/status') };
+export const systemApi = {
+  status: () => call<SystemStatus>('/system/status'),
+  checkUpdate: () => call<{ current: string; latest: string | null; newer: boolean; page: string }>('/system/check-update', { method: 'POST' }),
+};
 
 export interface ClaudePreview { version: string | null; error?: string; bin: string; source: 'setting' | 'path' | 'standard-location' | 'not-found'; warning?: string; system: string; prompt: string; chars: number }
 export const claudeApi = {
@@ -1234,13 +1237,18 @@ export interface TestCase {
   endpoint: { id: string; method: string; host: string; pathTemplate: string } | null; externalId: string | null;
   result: CaseResult; actual: string | null; resultNote: string | null; testedBy: string | null; testedAt: string | null;
   defect: { id: string; title: string; severity: string | null; status: string; state: DefectState } | null;
+  /** In the list: new answers on its operation since the verdict, or null. */
+  changed?: { requests: number; newStatuses: number[] } | null;
   /** Who should run it; null = anyone. */
   assignee: string | null; assignedAt: string | null; author: string | null; updatedAt: string;
 }
 export interface TestCaseInput { title?: string; preconditions?: string | null; steps?: string[]; expected?: string | null; tags?: string[]; endpointId?: string | null; assignee?: string | null }
 export type SuggestionKind = 'works' | 'other-user' | 'signed-out' | 'bad-input' | 'unknown-id';
 export interface CaseSuggestion { key: string; kind: SuggestionKind; endpointId: string | null; endpoint: string; title: string; preconditions: string; steps: string[]; expected: string; tags: string; basis: 'traffic' | 'documentation' | 'both'; exists: boolean }
+export type CardRequest = ExchangeRow & { identity: string | null; meets: boolean | null };
+export interface TestCardData { case: TestCase; expectedStatuses: string[]; createdAt: string; before: CardRequest[]; returned: CardRequest[] }
 export const testCasesApi = {
+  card: (p: string, id: string) => call<TestCardData>(`/programs/${p}/test-cases/${id}/card`),
   list: (p: string) => call<TestCase[]>(`/programs/${p}/test-cases`),
   me: (p: string) => call<{ name: string | null }>(`/programs/${p}/test-cases/me`),
   assign: (p: string, ids: string[], assignee: string | null) => call<{ updated: number; assignee: string | null }>(`/programs/${p}/test-cases/assign`, json('PUT', { ids, assignee })),

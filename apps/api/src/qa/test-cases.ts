@@ -1,11 +1,12 @@
 import { BadRequestException, Body, Controller, Delete, Get, Inject, Injectable, NotFoundException, Param, Patch, Post, Put, Req, Res } from '@nestjs/common';
-import { casesFromCsv, isObjectRoute, normTag, parseTestResults, type Redactor, splitSteps, suggestCases, type SuggestedCase, type SuggestInput, suiteTag, surfaceKey, type TestResult, UnsafeXmlError } from '@scopelace/core';
+import { casesFromCsv, changedSince, credentialsOf, expectedStatuses, type HarEntry, isObjectRoute, meetsExpected, normTag, parseTestResults, type Redactor, splitSteps, suggestCases, type SuggestedCase, type SuggestInput, suiteTag, surfaceKey, type TestResult, UnsafeXmlError } from '@scopelace/core';
 import type { Request, Response } from 'express';
 import { AuditService } from '../audit/audit.service';
 import { REDACTOR } from '../common/redactor.provider';
 import { APP_CONFIG, type AppConfig } from '../config';
 import { PrismaService } from '../prisma/prisma.service';
 import { InsightService } from '../insight/insight.service';
+import { exchangeEvidence } from '../inventory/evidence';
 import { ProgramsService } from '../programs/programs.service';
 import { teamName } from '../team/whoami';
 
@@ -127,9 +128,49 @@ export class TestCasesService {
     });
   }
 
+  /**
+   * The test card of one case: what it expects, the requests recorded on its
+   * endpoint before it was written, and the ones that came in afterwards (a
+   * resend from the proxy, a sync or a file), each compared with the expected
+   * status. Read only; which request counts is the tester's choice.
+   */
+  async card(programId: string, id: string) {
+    const c = await this.one(programId, id);
+    const expected = expectedStatuses(c.expected);
+    const identities = await this.prisma.identity.findMany({ where: { programId } });
+    const owner = new Map(identities.flatMap((i) => (i.fingerprints as string[]).map((f) => [f, i.label] as const)));
+    const load = async (after: boolean) => {
+      if (!c.endpointId) return [];
+      const rows = await this.prisma.exchange.findMany({
+        where: { programId, endpointId: c.endpointId, importRun: { is: { startedAt: after ? { gt: c.createdAt } : { lte: c.createdAt } } } },
+        orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
+        take: 30,
+        include: { importRun: { select: { adapter: true, fileName: true, startedAt: true } } },
+      });
+      return rows.map(({ entry, ...row }) => {
+        const label = credentialsOf(entry as unknown as HarEntry).filter((x) => x.use === 'sent').map((x) => owner.get(x.fingerprint)).find(Boolean);
+        return { ...exchangeEvidence(row), identity: label ?? null, meets: meetsExpected(expected, row.status) };
+      });
+    };
+    const [before, returned] = await Promise.all([load(false), load(true)]);
+    return { case: this.view(c), expectedStatuses: expected, createdAt: c.createdAt, before, returned };
+  }
+
   async list(programId: string) {
     await this.programs.get(programId);
-    return (await this.rows(programId)).map((c) => this.view(c));
+    const rows = await this.rows(programId);
+    // For cases with a verdict: what arrived on their operations afterwards.
+    const endpoints = [...new Set(rows.flatMap((c) => (c.testedAt && c.endpointId ? [c.endpointId] : [])))];
+    const seen = new Map<string, { status: number; importedAt: Date }[]>();
+    for (let i = 0; i < endpoints.length; i += 500) {
+      const traffic = await this.prisma.exchange.findMany({ where: { programId, endpointId: { in: endpoints.slice(i, i + 500) } }, select: { endpointId: true, status: true, importRun: { select: { startedAt: true } } } });
+      for (const t of traffic) {
+        const list = seen.get(t.endpointId) ?? [];
+        list.push({ status: t.status, importedAt: t.importRun.startedAt });
+        seen.set(t.endpointId, list);
+      }
+    }
+    return rows.map((c) => ({ ...this.view(c), changed: c.testedAt && c.endpointId ? changedSince(seen.get(c.endpointId) ?? [], c.testedAt) : null }));
   }
 
   private async one(programId: string, id: string) {
@@ -438,6 +479,11 @@ export class TestCasesController {
   @Post('results')
   results(@Param('programId') programId: string, @Body() body: Record<string, unknown>, @Req() req: Request) {
     return this.cases.importResults(programId, body ?? {}, this.me(req, programId));
+  }
+
+  @Get(':id/card')
+  card(@Param('programId') programId: string, @Param('id') id: string) {
+    return this.cases.card(programId, id);
   }
 
   @Patch(':id')
