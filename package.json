@@ -41,6 +41,7 @@
     "package": "node scripts/package.mjs",
     "screens": "node scripts/reference-screens.mjs",
     "demo:stills": "node -e \"process.env.SCOPELACE_STILLS='1';require('child_process').execFileSync('pnpm',['exec','playwright','test','--project=chromium','zz-readme-stills'],{stdio:'inherit',shell:process.platform==='win32'})\"",
+    "demo:walkthroughs": "node -e \"process.env.SCOPELACE_WALK='1';require('child_process').execFileSync('pnpm',['exec','playwright','test','--project=chromium','zz-walkthroughs'],{stdio:'inherit',shell:process.platform==='win32'})\"",
     "demo:clips": "node -e \"process.env.SCOPELACE_CLIPS='1';require('child_process').execFileSync('pnpm',['exec','playwright','test','--project=chromium','zz-launch-clips'],{stdio:'inherit',shell:process.platform==='win32'})\"",
     "demo:video": "node -e \"process.env.SCOPELACE_DEMO='1';require('child_process').execFileSync('pnpm',['exec','playwright','test','zz-demo-video'],{stdio:'inherit',shell:process.platform==='win32'})\""
   },
