@@ -312,7 +312,6 @@ test('notifications inbox and settings & logs', async ({ page }) => {
   await page.getByText('Use it from your AI client (MCP)').click();
   await expect(page.getByLabel('MCP client configuration')).toContainText('scopelace-mcp.mjs');
   await expect(page.getByLabel('MCP client configuration')).toContainText('SCOPELACE_KEY');
-  await page.screenshot({ path: join(shots, '17-settings.png'), fullPage: true });
 });
 
 test('step-up: sensitive actions ask for the password first', async ({ page }) => {
