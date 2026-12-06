@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { replaceBetween } from '../adapters/xml-text.ts';
 
 /**
  * Chooses a LOCAL model for each analysis task and records why.
@@ -127,7 +128,7 @@ export type TriageResult = z.infer<typeof TriageResult>;
 
 /** Pull the first JSON object out of a model reply and validate it. */
 export function parseTriage(raw: string): TriageResult {
-  const text = raw.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+  const text = replaceBetween(raw, '<think>', '</think>', () => '').trim();
   const start = text.indexOf('{');
   const end = text.lastIndexOf('}');
   if (start === -1 || end <= start) throw new Error('The model did not return a JSON object');

@@ -1,5 +1,6 @@
 import { UnsafeXmlError } from '../adapters/burp.ts';
 import { normTag } from './test-runs.ts';
+import { replaceBetween } from '../adapters/xml-text.ts';
 
 /*
  * Results from automated runs, read into test cases: JUnit XML (pytest,
@@ -21,7 +22,7 @@ export interface ImportedResult {
 }
 
 const ENT: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
-const unxml = (s: string) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, e: string) => (e[0] === '#' ? String.fromCodePoint(e[1]?.toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : ENT[e.toLowerCase()] ?? ''));
+const unxml = (s: string) => replaceBetween(s, '<![CDATA[', ']]>', (inside) => inside).replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, e: string) => (e[0] === '#' ? String.fromCodePoint(e[1]?.toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : ENT[e.toLowerCase()] ?? ''));
 const attr = (tag: string, name: string) => {
   const m = new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)')`).exec(tag);
   return m ? unxml(m[2] ?? m[3] ?? '') : '';

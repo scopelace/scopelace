@@ -5,7 +5,7 @@
  * earlier empty one.
  */
 export function isEmptyResult(buffer: Buffer): boolean {
-  if (buffer.length > 4096) return false;
+  if (!Buffer.isBuffer(buffer) || buffer.length > 4096) return false;
   const t = buffer.toString('utf8').replace(/^\uFEFF/, '').trim();
   if (!t) return true;
   try {

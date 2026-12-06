@@ -580,7 +580,7 @@ export class FindingsService {
     const row = await this.prisma.attachment.findFirst({ where: { id, programId } });
     if (!row) throw new NotFoundException('Attachment not found');
     await this.prisma.attachment.delete({ where: { id } });
-    await rm(join(this.dir(programId), id), { force: true });
+    await rm(join(this.dir(programId), row.id), { force: true });
     await this.audit.record({ action: 'finding.attachment-removed', targetType: 'hypothesis', targetId: row.hypothesisId, detail: { programId } });
     return { ok: true };
   }

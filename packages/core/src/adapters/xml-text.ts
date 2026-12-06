@@ -29,3 +29,26 @@ export function declaresEntities(text: string): boolean {
   }
   return false;
 }
+
+/** Replaces each part from `open` to the next `close` with what `with_` makes of its inside; an unclosed one stays. */
+export function replaceBetween(text: string, open: string, close: string, with_: (inside: string) => string): string {
+  let out = '';
+  let from = 0;
+  for (;;) {
+    const at = text.indexOf(open, from);
+    const end = at === -1 ? -1 : text.indexOf(close, at + open.length);
+    if (end === -1) return out + text.slice(from);
+    out += text.slice(from, at) + with_(text.slice(at + open.length, end));
+    from = end + close.length;
+  }
+}
+
+/** Removes markup tags until none is left, so removing one cannot join the pieces into another. */
+export function stripTags(text: string): string {
+  let out = text;
+  for (;;) {
+    const next = out.replace(/<[^<>]*>/g, '');
+    if (next === out) return out;
+    out = next;
+  }
+}

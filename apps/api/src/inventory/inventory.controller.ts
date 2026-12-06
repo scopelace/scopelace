@@ -58,7 +58,7 @@ export class InventoryController {
         ...(host && { host }),
         ...(method && { method: method.toUpperCase() }),
         ...(statusFilter !== undefined && { status: statusFilter }),
-        ...(q && { path: { contains: q.slice(0, 200) } }),
+        ...(typeof q === 'string' && q && { path: { contains: q.slice(0, 200) } }),
         ...(ws === '1' && { wsMessages: { gt: 0 } }),
       },
       orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],

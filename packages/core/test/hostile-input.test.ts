@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { surfaceKey } from '../src/adapters/declared.ts';
-import { declaresEntities, elements } from '../src/adapters/xml-text.ts';
+import { declaresEntities, elements, replaceBetween, stripTags } from '../src/adapters/xml-text.ts';
 import { graphqlOperation } from '../src/index.ts';
 import type { HarEntry } from '../src/index.ts';
 
@@ -29,5 +29,11 @@ describe('input made to stall a reader', () => {
     expect(declaresEntities('<!DOCTYPE nmaprun>\n<nmaprun a="[">')).toBe(false);
     expect(declaresEntities('<!DOCTYPE x [ ]>')).toBe(true);
     expect(declaresEntities('<!entity x "y">')).toBe(true);
+  });
+
+  it('unwraps and strips markup without rereading it', () => {
+    quickly(() => replaceBetween('<think>'.repeat(100_000), '<think>', '</think>', () => ''));
+    expect(replaceBetween('a<think>x</think>b<think>open', '<think>', '</think>', () => '')).toBe('ab<think>open');
+    expect(stripTags('<<b>script>alert')).not.toContain('<script');
   });
 });

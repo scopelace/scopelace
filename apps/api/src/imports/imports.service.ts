@@ -317,6 +317,7 @@ export class ImportsService {
       throw new ConflictException('The kill switch is on for this program; nothing can be imported');
     }
 
+    if (!Buffer.isBuffer(file.buffer) || typeof file.originalname !== 'string') throw new BadRequestException('Send one file');
     const fileName = file.originalname.slice(0, 255);
     const fileSha256 = sha256(file.buffer);
     const text = file.buffer.toString('utf8').replace(/^\uFEFF/, '');

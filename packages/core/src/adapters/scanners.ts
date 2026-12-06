@@ -3,7 +3,7 @@ import { UnsafeXmlError } from './burp.ts';
 import { rawToHarEntry } from './raw-http.ts';
 import { bare, httpUrl } from './tool-helpers.ts';
 import type { ToolFinding, ToolResults } from './tools.ts';
-import { declaresEntities, elements } from './xml-text.ts';
+import { declaresEntities, elements, stripTags } from './xml-text.ts';
 
 /*
  * Commercial scanner exports: Burp Scanner issues, Acunetix and Nessus (its
@@ -35,7 +35,7 @@ const text = (xml: string, name: string) => tag(xml, name)?.value ?? '';
 const attr = (attrs: string, name: string) => new RegExp(`\\b${name}="([^"]*)"`).exec(attrs)?.[1];
 const unescape = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&');
 /** Scanner prose comes as HTML: keep the words. */
-const plain = (s: string, max = 1500) => unescape(s.replace(/<br\s*\/?>|<\/p>|<\/li>/gi, '\n').replace(/<[^<>]+>/g, '')).replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
+const plain = (s: string, max = 1500) => unescape(stripTags(s.replace(/<br\s*\/?>|<\/p>|<\/li>/gi, '\n'))).replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
 const blocks = (xml: string, name: string) => elements(xml, new RegExp(`<${name}\\b`, 'g'), `</${name}>`).slice(0, MAX_ISSUES);
 
 function rawPair(request: string, response: string | null, url: URL, at: Date): HarEntry | null {

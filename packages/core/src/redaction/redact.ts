@@ -256,7 +256,7 @@ export function createRedactor(options: {
   };
 
   const authorization = (raw: string): string => {
-    const m = /^(\S+)\s+(.+)$/.exec(raw.trim());
+    const m = /^(\S+)\s+(\S.*)$/.exec(raw.trim());
     if (!m) return value('auth', raw);
     const scheme = m[1]!;
     const kind = /^basic$/i.test(scheme) ? 'basic' : /^eyJ/.test(m[2]!) ? 'jwt' : 'token';
