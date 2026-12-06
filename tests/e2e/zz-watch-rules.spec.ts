@@ -152,7 +152,8 @@ test('watch rules, the list and matches: off, on, run, run all, filters, reviewe
   const matches = page.locator('li', { has: page.getByRole('button', { name: 'Dismiss' }) }).filter({ hasText: 'Any answer' });
   await expect(matches.first()).toBeVisible();
   await matches.first().getByRole('button', { name: 'Reviewed' }).click();
-  await matches.first().getByRole('button', { name: 'Dismiss' }).click();
+  // Another one: until the list is fetched again the first row is still the match just reviewed.
+  await matches.nth(1).getByRole('button', { name: 'Dismiss' }).click();
   for (const f of ['reviewed', 'dismissed', 'all', 'new']) {
     const b = filters.getByRole('button', { name: f, exact: true });
     await b.click();
